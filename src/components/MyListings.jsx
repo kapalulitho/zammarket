@@ -131,8 +131,8 @@ export default function MyListings({ user, ready, now, onChanged, onNavigate, on
     return (
       <section className="form-page centered-page">
         <EmptyArt name="bag" />
-        <h1>A little space for your shop.</h1>
-        <p>Your seller dashboard is getting ready. Your existing listings are unchanged.</p>
+        <h1>Loading your listings…</h1>
+        <p>This only takes a moment.</p>
       </section>
     );
   }
@@ -160,7 +160,7 @@ export default function MyListings({ user, ready, now, onChanged, onNavigate, on
 
       <p className="muted">
         Edit details, change availability or remove listings. Changes appear in
-        Shop, Home and Campus feeds right away.
+        Shop and Home right away.
       </p>
 
       {error && (

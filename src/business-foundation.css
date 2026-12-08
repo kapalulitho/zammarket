@@ -13,3 +13,35 @@
 .keep-plan-control{display:block;margin:8px 0}.keep-plan-control small{display:block;color:var(--text-muted,#6b7482);max-width:65ch}.workspace-plan-actions{display:flex;gap:10px;flex-wrap:wrap}
 .calendar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}.calendar-grid article{border:1px solid var(--border,#e4e7ec);border-radius:12px;padding:12px}.calendar-grid p{font-size:13px;margin-bottom:0}.managed-listing .listing-actions{flex-wrap:wrap}.managed-listing h3{overflow-wrap:anywhere}
 .account-completion{margin:22px 0;padding:18px;border:1px solid var(--border,#e4e7ec);border-radius:16px}.account-completion ul{padding-left:20px}.account-completion li{margin:8px 0;overflow-wrap:anywhere}.notification-item .listing-actions{flex-wrap:wrap}.notification-item h2{font-size:18px;overflow-wrap:anywhere}@media(max-width:480px){.account-completion{padding:14px}.listing-filters label{min-width:0}.managed-listing .listing-actions>button{max-width:100%;white-space:normal}}
+
+.business-setup{margin:28px 0}
+.business-setup>h2{font-size:22px}
+.business-type-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+.business-type-card{border:1px solid var(--border);border-radius:16px;padding:18px;background:var(--surface,#fff);display:flex;flex-direction:column;gap:10px;min-width:0}
+.business-type-card h3{font-size:17px;margin:0}
+.business-type-card p{font-size:13px;color:var(--muted);margin:0;flex:1}
+.business-type-card .primary-button{align-self:flex-start}
+.business-draft-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:14px 0}
+.business-draft-card{border:1px solid var(--border);border-radius:16px;padding:16px;min-width:0;overflow-wrap:anywhere}
+.business-draft-card header{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.business-draft-card h4{margin:0;font-size:16px}
+.business-draft-type{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+.business-draft-meta{font-size:12px;color:var(--muted);margin:4px 0}
+.business-setup-form{max-width:720px}
+.business-setup-form fieldset{border:1px solid var(--border);border-radius:12px;padding:14px;margin:14px 0}
+.business-setup-form legend{padding:0 6px;font-weight:650}
+.business-setup-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.business-setup-notice{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--surface,#fff)}
+.business-advanced-drafts{margin:26px 0}
+.business-advanced-drafts>summary{cursor:pointer;font-weight:650}
+@media(max-width:760px){.business-type-grid{grid-template-columns:1fr;gap:10px}.business-type-card{padding:14px}}
+
+.business-directory-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0}
+.business-directory-actions .muted{font-size:13px}
+.shop-card{align-items:flex-start;text-align:left;position:relative}
+.shop-card-kind{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.shop-card h2{font-size:19px;margin:4px 0 2px;overflow-wrap:anywhere}
+.shop-card small{display:block;font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0}
+.shop-badge{display:inline-block;margin-top:8px;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+.shop-badge-live{border-color:var(--blue);color:var(--blue)}
+.shop-card .verification-chip{margin-top:6px}

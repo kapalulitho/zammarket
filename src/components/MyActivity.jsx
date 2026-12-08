@@ -1,4 +1,5 @@
 import {Icon} from './Design';
+import {listingPhotos,money} from '../lib/listings';
 const groups=[
   {title:'Shopping',items:[
     ['My orders and purchases','Orders','bag','Follow what you have bought.'],
@@ -20,7 +21,7 @@ const groups=[
     ['History','History','grid','Your recent activity.']
   ]}
 ];
-export default function MyActivity({onNavigate}){
+export default function MyActivity({onNavigate,recent=[],onOpenProduct,onClearRecent}){
   return <section className="hub-page" aria-labelledby="my-activity-title">
     <span className="eyebrow">MY ACTIVITY</span>
     <h1 id="my-activity-title">Everything you have started</h1>
@@ -33,5 +34,12 @@ export default function MyActivity({onNavigate}){
         <span className="hub-text"><strong>{label}</strong><small>{text}</small></span>
       </button>)}</div>
     </div>)}
+    {recent.length>0&&<section className="activity-recent">
+      <div className="section-heading"><h2>Recently viewed</h2><button type="button" className="text-button" onClick={onClearRecent}>Clear</button></div>
+      <div className="activity-recent-grid">{recent.slice(0,8).map(product=><button type="button" className="activity-recent-card" key={product.id} onClick={()=>onOpenProduct?.(product)}>
+        <span className="activity-recent-photo" aria-hidden="true">{listingPhotos(product)[0]?<img src={listingPhotos(product)[0]} alt="" loading="lazy"/>:<Icon name="bag" size={18}/>}</span>
+        <span className="activity-recent-copy"><strong>{product.title}</strong><small>{money(product.price)}</small></span>
+      </button>)}</div>
+    </section>}
   </section>;
 }

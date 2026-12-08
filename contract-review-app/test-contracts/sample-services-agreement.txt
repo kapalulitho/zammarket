@@ -1,0 +1,84 @@
+SOFTWARE DEVELOPMENT SERVICES AGREEMENT
+
+This Software Development Services Agreement ("Agreement") is entered into as of [DATE] by and between:
+
+[CLIENT NAME], a [STATE] corporation with its principal place of business at [ADDRESS] ("Client")
+
+and
+
+[DEVELOPER NAME], a [STATE] corporation with its principal place of business at [ADDRESS] ("Developer")
+
+(collectively, the "Parties").
+
+1. SCOPE OF SERVICES
+Developer shall provide software development services as described in Exhibit A ("Services"). Developer shall perform the Services in a professional and workmanlike manner, consistent with industry standards.
+
+2. DELIVERABLES
+Developer shall deliver the following:
+(a) Source code for the Software as specified in Exhibit A
+(b) Documentation including API documentation and user guides
+(c) Test plans and test results
+(d) Deployment scripts and configuration files
+
+All Deliverables shall be considered "Work Product" under this Agreement.
+
+3. TIMELINE AND MILESTONES
+The Services shall be completed according to the timeline in Exhibit B. Developer shall provide weekly progress reports. Time is of the essence.
+
+4. COMPENSATION
+Client shall pay Developer as follows:
+(a) $[AMOUNT] upon signing this Agreement (non-refundable deposit)
+(b) $[AMOUNT] upon completion of Milestone 1
+(c) $[AMOUNT] upon completion of Milestone 2
+(d) $[AMOUNT] upon final delivery and acceptance
+
+Payments are due within fifteen (15) days of invoice. Late payments accrue interest at 1.5% per month.
+
+5. INTELLECTUAL PROPERTY
+Upon full payment, all right, title, and interest in the Work Product shall be assigned to Client. Developer retains the right to use general knowledge, skills, and experience gained during the project. Developer grants Client a perpetual, worldwide, royalty-free license to use any pre-existing Developer tools incorporated into the Work Product.
+
+6. CONFIDENTIALITY
+Both Parties shall maintain the confidentiality of all non-public information disclosed during the term of this Agreement and for three (3) years thereafter.
+
+7. WARRANTIES
+Developer warrants that:
+(a) The Services will be performed in a professional manner
+(b) The Work Product will materially conform to the specifications in Exhibit A
+(c) The Work Product will not infringe any third-party intellectual property rights
+(d) Developer has the right to grant the licenses herein
+
+THESE WARRANTIES ARE IN LIEU OF ALL OTHER WARRANTIES, EXPRESS OR IMPLIED.
+
+8. LIMITATION OF LIABILITY
+NEITHER PARTY SHALL BE LIABLE FOR INDIRECT, INCIDENTAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES. DEVELOPER'S TOTAL LIABILITY SHALL NOT EXCEED THE TOTAL FEES PAID BY CLIENT UNDER THIS AGREEMENT.
+
+9. INDEMNIFICATION
+Developer shall indemnify Client against claims arising from Developer's breach of warranty or infringement claims. Client shall indemnify Developer against claims arising from Client's use of the Work Product in violation of law.
+
+10. TERM AND TERMINATION
+This Agreement commences on the Effective Date and continues until completion of Services. Either Party may terminate for material breach with thirty (30) days written notice and opportunity to cure. Client may terminate for convenience with fifteen (15) days notice, paying for Services rendered to date.
+
+11. DISPUTE RESOLUTION
+Disputes shall be resolved through mediation in [CITY], [STATE]. If mediation fails, binding arbitration under AAA rules. The prevailing party shall recover reasonable attorneys' fees.
+
+12. GENERAL
+(a) Governing Law: State of [STATE]
+(b) Entire Agreement: This Agreement supersedes all prior agreements
+(c) Assignment: Neither Party may assign without consent (except to affiliates)
+(d) Force Majeure: Neither Party liable for delays due to events beyond reasonable control
+(e) Notices: All notices in writing via certified mail or email
+(f) Severability: Invalid provisions shall not affect remaining provisions
+
+IN WITNESS WHEREOF, the Parties have executed this Agreement.
+
+[CLIENT NAME]                    [DEVELOPER NAME]
+By: _________________________    By: _________________________
+Name: _________________________  Name: _________________________
+Title: _________________________  Title: _________________________
+Date: _________________________  Date: _________________________
+
+EXHIBIT A - SCOPE OF WORK
+[Detailed specifications to be attached]
+
+EXHIBIT B - TIMELINE AND MILESTONES
+[Milestone schedule to be attached]

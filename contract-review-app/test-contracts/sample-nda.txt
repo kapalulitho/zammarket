@@ -1,0 +1,66 @@
+MUTUAL NON-DISCLOSURE AGREEMENT
+
+This Mutual Non-Disclosure Agreement ("Agreement") is entered into as of [DATE] by and between:
+
+[PARTY A NAME], a [STATE] corporation with its principal place of business at [ADDRESS] ("Party A")
+
+and
+
+[PARTY B NAME], a [STATE] corporation with its principal place of business at [ADDRESS] ("Party B")
+
+(collectively, the "Parties" and each individually a "Party").
+
+WHEREAS, the Parties wish to explore a potential business relationship and in connection therewith may disclose certain confidential information to each other;
+
+NOW, THEREFORE, in consideration of the mutual covenants contained herein, the Parties agree as follows:
+
+1. DEFINITION OF CONFIDENTIAL INFORMATION
+"Confidential Information" means any non-public information, whether oral, written, electronic, or in any other form, disclosed by one Party ("Disclosing Party") to the other Party ("Receiving Party"), including but not limited to: trade secrets, business plans, financial data, customer lists, product designs, source code, algorithms, technical data, marketing strategies, and any information marked as "Confidential" or that a reasonable person would understand to be confidential given the nature of the information and the circumstances of disclosure.
+
+2. OBLIGATIONS OF RECEIVING PARTY
+The Receiving Party shall:
+(a) hold all Confidential Information in strict confidence;
+(b) not disclose Confidential Information to any third party without the prior written consent of the Disclosing Party;
+(c) use Confidential Information solely for the purpose of evaluating the potential business relationship;
+(d) restrict access to Confidential Information to its employees, contractors, and agents who have a need to know and are bound by confidentiality obligations no less protective than those set forth herein;
+(e) protect Confidential Information using the same degree of care it uses to protect its own confidential information of like kind, but in no event less than reasonable care.
+
+3. EXCEPTIONS
+The obligations under this Agreement shall not apply to information that:
+(a) is or becomes publicly available through no fault of the Receiving Party;
+(b) was in the Receiving Party's possession prior to receipt from the Disclosing Party;
+(c) is independently developed by the Receiving Party without use of the Disclosing Party's Confidential Information;
+(d) is rightfully received from a third party without restriction on disclosure;
+(e) is required to be disclosed by law or court order, provided the Receiving Party gives the Disclosing Party prompt written notice and reasonable assistance in seeking protective treatment.
+
+4. TERM AND TERMINATION
+This Agreement shall remain in effect for a period of three (3) years from the Effective Date. Either Party may terminate this Agreement upon thirty (30) days written notice to the other Party. Upon termination, the Receiving Party shall promptly return or destroy all Confidential Information and certify such destruction in writing.
+
+5. NO LICENSE
+Nothing in this Agreement grants any license or right under any patent, copyright, trademark, or other intellectual property right of the Disclosing Party.
+
+6. NO WARRANTY
+ALL CONFIDENTIAL INFORMATION IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT.
+
+7. LIMITATION OF LIABILITY
+IN NO EVENT SHALL EITHER PARTY BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING LOST PROFITS, ARISING OUT OF OR RELATED TO THIS AGREEMENT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+8. INDEMNIFICATION
+Each Party shall indemnify, defend, and hold harmless the other Party from and against any claims, damages, losses, and expenses (including reasonable attorneys' fees) arising out of its breach of this Agreement.
+
+9. GOVERNING LAW AND JURISDICTION
+This Agreement shall be governed by the laws of the State of [STATE], without regard to its conflict of laws principles. Any dispute arising under this Agreement shall be resolved exclusively in the state or federal courts located in [COUNTY], [STATE].
+
+10. GENERAL PROVISIONS
+(a) This Agreement constitutes the entire understanding between the Parties and supersedes all prior agreements.
+(b) No amendment shall be effective unless in writing and signed by both Parties.
+(c) If any provision is held unenforceable, the remaining provisions shall continue in full force.
+(d) This Agreement may be executed in counterparts, each deemed an original.
+
+IN WITNESS WHEREOF, the Parties have executed this Agreement as of the Effective Date.
+
+[PARTY A NAME]                    [PARTY B NAME]
+By: _________________________    By: _________________________
+Name: _________________________  Name: _________________________
+Title: _________________________  Title: _________________________
+Date: _________________________  Date: _________________________

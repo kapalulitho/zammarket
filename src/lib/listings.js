@@ -1,3 +1,5 @@
+import { listingDomain } from './marketplaceCategories.js';
+
 export function money(price) {
   return new Intl.NumberFormat('en-ZM', {
     style: 'currency',
@@ -11,6 +13,17 @@ export function money(price) {
 export function listingPhotos(listing) {
   return [...new Set([...(Array.isArray(listing.image_urls) ? listing.image_urls : []), listing.image_url]
     .filter(url => typeof url === 'string' && /^https?:\/\//i.test(url)))];
+}
+
+// Marketplaces show two kinds of photograph: contextual scenes (a room, a meal,
+// a property) that fill the frame, and isolated products on a plain background
+// whose whole shape must stay visible. Never crop the latter.
+const contextualDomains = ['property', 'stay', 'food', 'event', 'service', 'logistics', 'delivery', 'learning'];
+
+export function listingImageFit(listing) {
+  const explicit = String(listing?.image_fit || listing?.photo_fit || '').trim().toLowerCase();
+  if (explicit === 'cover' || explicit === 'contain') return explicit;
+  return contextualDomains.includes(listingDomain(listing)) ? 'cover' : 'contain';
 }
 
 export async function validatePhoto(file) {

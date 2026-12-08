@@ -1,4 +1,7 @@
 -- HOLD DRAFT 025: NOT APPROVED FOR ANY ENVIRONMENT.
+-- SUPERSEDED for the role-aware Control Centre Phase 1 by
+-- supabase/staging/047_control_centre_phase1_STAGING_ONLY.sql.
+-- Do not apply 025 after 047: both create marketplace_admin_memberships.
 -- Requires approved baseline plus held 024. Creates only new admin foundation objects.
 -- No administrator is seeded. No self-grant RPC or client-writable role metadata.
 begin;

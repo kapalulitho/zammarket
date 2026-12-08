@@ -1,22 +1,48 @@
 import ReplyTemplates from './ReplyTemplates';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
 import { Icon, EmptyArt } from './Design';
-import { filterConversations, messageText, sellerReplySuggestions } from '../lib/messageTools';
-import { loadReads, markConversationRead, saveReads } from '../lib/messageUnread';
+import MemberAvatar from './MemberAvatar';
+import {
+  clockTime,
+  conversationTime,
+  dayLabel,
+  filterConversations,
+  messagePreview,
+  messageText,
+  orderConversations,
+  sellerReplySuggestions,
+} from '../lib/messageTools';
+import { markThreadRead, unreadMessages } from '../lib/messageReceipts';
+import {
+  conversationMuted,
+  loadMasterMute,
+  loadMutes,
+  loadMessageNotificationPreferences,
+  setConversationMuted,
+  setMasterMessageMuted,
+} from '../lib/messageNotifications';
+import { publicMemberName } from '../lib/avatar';
+import { accountKind, accountLabel } from '../lib/messagingIdentity';
+import { loadPublicProfiles } from '../lib/publicProfiles';
 import { money, listingPhotos } from '../lib/listings';
 import { availability } from '../lib/availability';
 
-const whenMessage = value =>
-  new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Africa/Lusaka',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(value));
-
-export default function Messages({ user, ready, initialConversation, initialDraft = '', onOpenListing, onLogin }) {
+export default function Messages({
+  user,
+  profile: selfProfile = null,
+  ready,
+  initialConversation,
+  initialDraft = '',
+  unreadCounts = {},
+  unreadRows = [],
+  onOpenListing,
+  onOpenSeller,
+  onLogin,
+}) {
   const [conversations, setConversations] = useState([]);
   const [listings, setListings] = useState({});
+  const [latest, setLatest] = useState({});
   const [selected, setSelected] = useState(initialConversation ?? null);
   const [messages, setMessages] = useState([]);
   const [body, setBody] = useState(initialDraft);
@@ -27,16 +53,72 @@ export default function Messages({ user, ready, initialConversation, initialDraf
   const [hasOlder, setHasOlder] = useState(false);
   const [limit, setLimit] = useState(100);
   const [search, setSearch] = useState('');
+  // Ids that were unread when this thread was opened, so the first genuinely
+  // new message can carry a quiet divider before the existing flow marks read.
+  const [newIds, setNewIds] = useState([]);
   // Public contact details of the other participant — only shown when they
   // chose to share their WhatsApp number, so in-app chat can hand over there.
   const [contact, setContact] = useState(null);
   // Registered public identities of everyone on the other side of a thread,
   // so conversation list, chat header and message bubbles show real names.
   const [profiles, setProfiles] = useState({});
+  const [preferences, setPreferences] = useState(() => ({
+    master: loadMasterMute(),
+    mutes: loadMutes(),
+  }));
+  const [failedListingPhoto, setFailedListingPhoto] = useState(null);
+  const historyRef = useRef(null);
+  const scrolledThread = useRef(null);
+
   const conversation = conversations.find(item => item.id === selected);
   const otherId = conversation && user ? (conversation.seller_id === user.id ? conversation.buyer_id : conversation.seller_id) : null;
-  // Public display name of a participant: shop name for business accounts, otherwise the username.
-  const partyName = id => {const row = profiles[String(id)];return row?.shop_name || row?.username || 'Marketplace member';};
+  const otherProfile = otherId ? profiles[String(otherId)] || null : null;
+  // A listing keeps the seller's public name from when it was published. It is
+  // only a fallback for a participant whose public profile cannot be read.
+  const listingNames = {};
+  for (const listing of Object.values(listings)) {
+    const sellerId = listing?.user_id ? String(listing.user_id) : '';
+    const sellerName = String(listing?.seller_name || '').trim();
+    if (sellerId && sellerName) listingNames[sellerId] = sellerName;
+  }
+  // Public display name of a participant: the registered brand/public name for
+  // business accounts, the chosen public name for personal accounts.
+  const party = id => profiles[String(id)] || null;
+  const partyName = id => {
+    const profile = party(id);
+    if (profile) return publicMemberName(profile);
+    return publicMemberName(null, listingNames[String(id)] || 'Marketplace member');
+  };
+  const partyAvatar = id => party(id)?.avatar_path || '';
+  const otherName = otherId ? partyName(otherId) : 'Conversation';
+  const otherLabel = accountLabel(otherProfile);
+  const selfName =
+    String(selfProfile?.shop_name || '').trim() ||
+    String(selfProfile?.username || '').trim() ||
+    'You';
+  const muted = conversationMuted(selected, preferences.mutes);
+  const selectedListing = conversation ? listings[String(conversation.listing_id)] : null;
+  const listingStatus = selectedListing
+    ? (selectedListing.deleted_at ? 'Unavailable' : availability(selectedListing))
+    : '';
+  const canOpenListing = !!(selectedListing && !selectedListing.deleted_at && onOpenListing);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    loadMessageNotificationPreferences(user.id).then(next => {
+      if (active) setPreferences(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    const sync = () => setPreferences({ master: loadMasterMute(), mutes: loadMutes() });
+    window.addEventListener('zammarket-message-mutes', sync);
+    return () => window.removeEventListener('zammarket-message-mutes', sync);
+  }, []);
 
   useEffect(() => {
     if (!user || !ready) return;
@@ -59,56 +141,99 @@ export default function Messages({ user, ready, initialConversation, initialDraf
   // Product context: one batched lookup for every conversation's listing, so
   // both the inbox and the thread can show what each chat is actually about.
   const conversationKey = conversations.map(item => item.listing_id).join(',');
+  const conversationIds = conversations.map(item => item.id).join(',');
   const otherKey = conversations.map(item => item.seller_id === user?.id ? item.buyer_id : item.seller_id).join(',');
   useEffect(() => {
     if (!user || !ready) return;
     const ids = [...new Set(conversations.map(item => item.seller_id === user.id ? item.buyer_id : item.seller_id).filter(Boolean))];
     if (!ids.length) { setProfiles({}); return; }
     let active = true;
-    supabase.from('marketplace_profiles')
-      .select('id,username,shop_name,account_type').in('id', ids)
-      .then(({ data }) => {
-        if (!active) return;
-        const next = {};
-        for (const row of data ?? []) next[row.id] = row;
-        setProfiles(next);
-      })
+    // Public identities come from the consent-filtered RPC: the profiles table
+    // itself is only readable by its owner.
+    loadPublicProfiles(ids)
+      .then(next => { if (active) setProfiles(next); })
       .catch(() => { if (active) setProfiles({}); });
     return () => { active = false; };
   }, [user, ready, otherKey]);
+
   useEffect(() => {
     if (!user || !ready) return;
     const ids = [...new Set(conversations.map(item => item.listing_id).filter(Boolean))];
     if (!ids.length) { setListings({}); return; }
     let active = true;
+    const base = 'id,title,price,image_urls,image_url,status,available_from,deleted_at';
+    const rich = `${base},category,condition,location,description,user_id,seller_name`;
+    const apply = data => {
+      if (!active) return;
+      const next = {};
+      for (const row of data ?? []) next[String(row.id)] = row;
+      setListings(next);
+    };
     supabase.from('marketplace_listings')
-      .select('id,title,price,image_urls,image_url,status,available_from,deleted_at')
-      .in('id', ids)
-      .then(({ data }) => {
+      .select(rich).in('id', ids)
+      .then(({ data, error: failure }) => {
         if (!active) return;
-        const next = {};
-        for (const row of data ?? []) next[String(row.id)] = row;
-        setListings(next);
+        if (!failure) { apply(data); return; }
+        // Older deployments may not expose every detail column. The reference
+        // still works with the core fields.
+        supabase.from('marketplace_listings')
+          .select(base).in('id', ids)
+          .then(({ data: fallback }) => apply(fallback))
+          .catch(() => { if (active) setListings({}); });
       })
       .catch(() => { if (active) setListings({}); });
     return () => { active = false; };
   }, [user, ready, conversationKey]);
 
+  // Last message per conversation, so the inbox shows a real preview and time
+  // instead of only the listing title.
+  useEffect(() => {
+    if (!user || !ready || !conversations.length) { setLatest({}); return; }
+    let active = true;
+    let timer;
+    const ids = conversations.map(item => item.id);
+    async function load() {
+      if (document.hidden) return;
+      try {
+        const { data } = await supabase.from('messages')
+          .select('id,conversation_id,sender_id,body,created_at')
+          .in('conversation_id', ids)
+          .order('created_at', { ascending: false })
+          .limit(500);
+        if (!active || !data) return;
+        const next = {};
+        for (const row of data) if (!next[row.conversation_id]) next[row.conversation_id] = row;
+        setLatest(next);
+      } catch {
+        /* keep the last known previews */
+      }
+    }
+    load();
+    timer = setInterval(load, 5000);
+    return () => { active = false; clearInterval(timer); };
+  }, [user, ready, conversationIds, refresh]);
+
   // Shared WhatsApp contact of the person on the other side of this thread.
+  // The public profile RPC already hides the number unless they chose to share it.
   useEffect(() => {
     setContact(null);
     if (!otherId || !user || !ready) return;
     let active = true;
-    supabase.from('marketplace_profiles')
-      .select('whatsapp,show_whatsapp').eq('id', otherId).maybeSingle()
-      .then(({ data }) => { if (active) setContact(data); });
+    loadPublicProfiles([otherId])
+      .then(rows => {
+        if (!active) return;
+        const shared = rows[String(otherId)]?.whatsapp;
+        setContact(shared ? { whatsapp: shared } : null);
+      })
+      .catch(() => { if (active) setContact(null); });
     return () => { active = false; };
   }, [otherId, user, ready]);
 
   useEffect(() => {
     if (!selected || !user || !ready) return;
     let active = true;
-    async function load() {      if (document.hidden) return;
+    async function load() {
+      if (document.hidden) return;
       try {
         const { data, error: failure } = await supabase.from('messages').select('*')
           .eq('conversation_id', selected).order('created_at', { ascending: false })
@@ -119,9 +244,26 @@ export default function Messages({ user, ready, initialConversation, initialDraf
           setHasOlder(rows.length > limit);
           setMessages(rows.slice(0, limit).reverse());
           setError('');
-          // Viewing this thread counts as reading it, so the unread badge drops.
-          // Rows are newest-first, so the first row carries the newest server time.
-          saveReads(markConversationRead(selected, loadReads(), rows[0]?.created_at));
+          // Opening this thread counts as reading it. On later refreshes only
+          // mark read while the newest messages are actually in view, so a
+          // person reading older messages is not shown as having read a reply
+          // that arrived below the fold.
+          const history = historyRef.current;
+          const firstView = scrolledThread.current !== selected;
+          const nearLatest = !history || history.scrollHeight - history.scrollTop - history.clientHeight < 80;
+          if ((firstView || nearLatest) && unreadMessages(rows, user.id).length) {
+            markThreadRead(selected, rows[0]?.created_at).then(marked => {
+              if (!active || !marked) return;
+              // The database now stores the receipt; reflect it immediately
+              // instead of waiting for the next five-second refresh.
+              const seenAt = new Date().toISOString();
+              setMessages(current =>
+                current.map(row =>
+                  row.sender_id !== user.id && !row.read_at ? { ...row, read_at: seenAt } : row
+                )
+              );
+            }).catch(() => {});
+          }
         }
       } catch { if (active) setError('Unable to refresh messages. Please retry.'); }
     }
@@ -129,6 +271,53 @@ export default function Messages({ user, ready, initialConversation, initialDraf
     const timer = setInterval(load, 5000);
     return () => { active = false; clearInterval(timer); };
   }, [selected, user, ready, refresh, limit]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const ids = unreadRows
+      .filter(row => row.conversation_id === selected)
+      .map(row => String(row.id));
+    setNewIds(current => (current.length ? current : ids));
+  }, [selected, unreadRows]);
+
+  useEffect(() => {
+    const node = historyRef.current;
+    if (!node || !messages.length) return;
+    if (scrolledThread.current !== selected) {
+      node.scrollTop = node.scrollHeight;
+      scrolledThread.current = selected;
+    }
+  }, [messages.length, selected]);
+
+  function openThread(conversationId) {
+    const ids = unreadRows
+      .filter(row => row.conversation_id === conversationId)
+      .map(row => String(row.id));
+    setNewIds(ids);
+    setSelected(conversationId);
+    setMessages([]);
+    setBody('');
+    setLimit(100);
+    // Reopening the same thread should still jump to its newest messages.
+    scrolledThread.current = null;
+  }
+
+  async function toggleConversationMute() {
+    if (!selected || !user) return;
+    const next = !muted;
+    const mutes = { ...preferences.mutes };
+    if (next) mutes[String(selected)] = true;
+    else delete mutes[String(selected)];
+    setPreferences(current => ({ ...current, mutes }));
+    await setConversationMuted(user.id, selected, next);
+  }
+
+  async function toggleMasterMute() {
+    if (!user) return;
+    const next = !preferences.master;
+    setPreferences(current => ({ ...current, master: next }));
+    await setMasterMessageMuted(user.id, next);
+  }
 
   async function send(event) {
     event.preventDefault();
@@ -151,73 +340,163 @@ export default function Messages({ user, ready, initialConversation, initialDraf
     <button className="primary-button" onClick={onLogin}>Sign In</button></section>;
   if (!ready) return <section className="form-page centered-page"><EmptyArt name="message" /><h1>Conversations are coming.</h1>
     <p>We're getting messaging ready. In the meantime, keep exploring local finds.</p></section>;
-  const selectedListing = conversation ? listings[String(conversation.listing_id)] : null;
+  const listingPhoto = selectedListing ? listingPhotos(selectedListing)[0] : '';
+  const showListingPhoto = listingPhoto && failedListingPhoto !== listingPhoto;
+  const firstNewId = messages.find(message => message.sender_id !== user.id && newIds.includes(String(message.id)))?.id ?? null;
+  const conversationNames = {};
+  for (const item of conversations) {
+    const participant = item.seller_id === user.id ? item.buyer_id : item.seller_id;
+    conversationNames[item.id] = partyName(participant);
+  }
   return <section className="form-page"><div className="page-icon"><Icon name="message" size={25} /></div><span className="eyebrow">KEEP THE CONVERSATION GOING</span><h1>Your inbox.</h1>
+    <div className="message-preferences">
+      <span>{preferences.master ? 'Message alerts are off.' : 'Message alerts are on.'}</span>
+      <button type="button" className="text-button" onClick={toggleMasterMute}>
+        {preferences.master ? 'Turn alerts back on' : 'Turn off all message alerts'}
+      </button>
+    </div>
     {error && <p role="alert">{error} <button onClick={() => setRefresh(value => value + 1)}>Retry</button></p>}
-    <div className="messages-layout"><aside aria-label="Conversations">
-      <label>Find a conversation<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search product titles" /></label>
+    <div className={`messages-layout ${selected ? 'thread-open' : ''}`}><aside aria-label="Conversations">
+      <label>Find a conversation<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Name or product title" /></label>
       {loading ? <p role="status">Loading conversations...</p> : !conversations.length && <p>No conversations yet.</p>}
-      {filterConversations(conversations, search).map(item => {
-        const row = listings[String(item.listing_id)];
-        const photo = row ? listingPhotos(row)[0] : null;
-        return <button className="conversation-button" key={item.id}
-          disabled={sending} aria-pressed={selected === item.id} onClick={() => { setSelected(item.id); setMessages([]); setBody(''); setLimit(100); }}>
-          <span className="conversation-thumb" aria-hidden="true">
-            {photo ? <img src={photo} alt="" loading="lazy" /> : <Icon name="bag" size={18} />}
-          </span>
+      {orderConversations(filterConversations(conversations, search, conversationNames), latest).map(item => {
+        const other = item.seller_id === user.id ? item.buyer_id : item.seller_id;
+        const unread = unreadCounts[item.id] ?? 0;
+        const last = latest[item.id];
+        const preview = messagePreview(last, user.id) || item.listing_title || 'Start the conversation';
+        const kind = accountKind(party(other));
+        return <button className={`conversation-button ${unread ? 'has-unread' : 'is-read'}`} key={item.id}
+          disabled={sending} aria-pressed={selected === item.id}
+          aria-label={`${partyName(other)}${kind === 'business' ? ', business account' : kind === 'personal' ? ', personal account' : ''}${unread ? `, ${unread} unread` : ''}: ${preview}`}
+          onClick={() => openThread(item.id)}>
+          <MemberAvatar name={partyName(other)} path={partyAvatar(other)} size={42} className="conversation-avatar" />
           <span className="conversation-copy">
-            {item.listing_title}
-            <small>{partyName(item.seller_id === user.id ? item.buyer_id : item.seller_id)}</small>
+            <span className="conversation-top">
+              <strong className="conversation-name">
+                <span className="conversation-name-text">{partyName(other)}</span>
+                {kind === 'business' && <span className="conversation-kind">Business</span>}
+              </strong>
+              <time className="conversation-time" dateTime={last?.created_at || item.created_at}>
+                {conversationTime(last?.created_at || item.created_at)}
+              </time>
+            </span>
+            <span className="conversation-bottom">
+              <span className="conversation-preview">{preview}</span>
+              {unread > 0 && <span className="conversation-unread" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>}
+            </span>
           </span>
         </button>;
       })}
-    </aside><div>
-      {selected ? <><h2>{otherId ? partyName(otherId) : 'Conversation'}</h2>
-        {conversation?.listing_id && (selectedListing ? (
-          <article className="message-listing">
-            <span className="message-listing-photo" aria-hidden="true">
-              {listingPhotos(selectedListing)[0]
-                ? <img src={listingPhotos(selectedListing)[0]} alt="" loading="lazy" />
-                : <Icon name="bag" size={20} />}
-            </span>
-            <span className="message-listing-body">
-              <strong>{selectedListing.title}</strong>
-              <span className="my-listing-meta">
-                {selectedListing.price != null && <span>{money(selectedListing.price)}</span>}
-                <span
-                  className={`availability-badge status-${availability(selectedListing).toLowerCase().replaceAll(' ', '-')}`}
-                >
-                  {availability(selectedListing)}
-                </span>
-              </span>
-            </span>
-            {onOpenListing && (
-              <button className="text-button" onClick={() => onOpenListing(selectedListing)}>
-                View listing
+    </aside><div className="message-thread">
+      {selected ? <>
+        <header className="thread-header">
+          <button type="button" className="thread-back" aria-label="Back to conversations" onClick={() => setSelected(null)}>
+            <Icon name="arrow-left" size={18} />
+          </button>
+          <MemberAvatar name={otherName} path={otherProfile?.avatar_path} size={40} className="thread-avatar" />
+          <div className="thread-identity">
+            {otherId && onOpenSeller ? (
+              <button type="button" className="thread-name" title={`Open ${otherName}'s profile`}
+                onClick={() => onOpenSeller({ id: otherId, name: otherName })}>
+                {otherName}
+              </button>
+            ) : (
+              <strong>{otherName}</strong>
+            )}
+            {otherLabel && <small>{otherLabel}</small>}
+          </div>
+          <div className="thread-actions">
+            {otherId && onOpenSeller && (
+              <button type="button" className="text-button thread-profile" onClick={() => onOpenSeller({ id: otherId, name: otherName })}>
+                View profile
               </button>
             )}
-          </article>
+            <button type="button" className={`mute-button ${muted ? 'is-muted' : ''}`} aria-pressed={muted}
+              aria-label={muted ? 'Unmute this conversation' : 'Mute this conversation'} onClick={toggleConversationMute}>
+              <Icon name={muted ? 'bell-off' : 'bell'} size={16} /> {muted ? 'Unmute' : 'Mute'}
+            </button>
+          </div>
+        </header>
+        {conversation?.listing_id && (selectedListing ? (
+          canOpenListing ? (
+            <button type="button" className="message-listing" onClick={() => onOpenListing(selectedListing)}
+              aria-label={`Open listing ${selectedListing.title || conversation.listing_title || ''}`}>
+              <span className="message-listing-photo" aria-hidden="true">
+                {showListingPhoto ? <img src={listingPhoto} alt="" loading="lazy" onError={() => setFailedListingPhoto(listingPhoto)} /> : <Icon name="bag" size={20} />}
+              </span>
+              <span className="message-listing-body">
+                <strong className="message-listing-title">{selectedListing.title || conversation.listing_title || 'Listing'}</strong>
+                <span className="message-listing-meta">
+                  {selectedListing.price != null && <span className="message-listing-price">{money(selectedListing.price)}</span>}
+                  <span className="message-listing-type">{selectedListing.category || 'Product'}</span>
+                  <span className={`availability-badge status-${listingStatus.toLowerCase().replaceAll(' ', '-')}`}>{listingStatus}</span>
+                </span>
+              </span>
+              <span className="message-listing-open">View <Icon name="arrow" size={13} /></span>
+            </button>
+          ) : (
+            <div className="message-listing is-unavailable">
+              <span className="message-listing-photo" aria-hidden="true">
+                {showListingPhoto ? <img src={listingPhoto} alt="" loading="lazy" onError={() => setFailedListingPhoto(listingPhoto)} /> : <Icon name="bag" size={20} />}
+              </span>
+              <span className="message-listing-body">
+                <strong className="message-listing-title">{selectedListing.title || conversation.listing_title || 'Listing'}</strong>
+                <span className="message-listing-meta">
+                  <span className="message-listing-type">{selectedListing.category || 'Product'}</span>
+                  <span>No longer available</span>
+                </span>
+              </span>
+            </div>
+          )
         ) : (
-          <p className="muted">This listing is no longer available, but the conversation is kept.</p>
+          <div className="message-listing is-unavailable">
+            <span className="message-listing-photo" aria-hidden="true"><Icon name="bag" size={20} /></span>
+            <span className="message-listing-body">
+              <strong className="message-listing-title">{conversation.listing_title || 'Listing'}</strong>
+              <span className="message-listing-meta">This listing is no longer available</span>
+            </span>
+          </div>
         ))}
-        {contact?.show_whatsapp && contact.whatsapp &&
+        {contact?.whatsapp &&
           <div className="thread-contact">
-            <span>WhatsApp {otherId ? partyName(otherId) : 'them'} directly:</span>
+            <span>WhatsApp {otherName} directly:</span>
             <a className="text-button" href={`https://wa.me/${contact.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
             <small>Shown because they chose to share it.</small>
           </div>}
-        {hasOlder && <button onClick={() => setLimit(value => value + 100)}>Load older messages</button>}
-        <div className="message-history" role="log" aria-label="Conversation messages" aria-live="polite">
-          {messages.map(message => <div className={`message ${message.sender_id === user.id ? 'mine' : ''}`} key={message.id}>
-            <strong>{message.sender_id === user.id ? 'You' : partyName(message.sender_id)}</strong>
-            <p>{message.body}</p><small>{whenMessage(message.created_at)} (Zambia)</small>
-          </div>)}
-          {!messages.length && <p>No messages yet.</p>}
+        {hasOlder && <button type="button" className="text-button load-older" onClick={() => setLimit(value => value + 100)}>Load older messages</button>}
+        <div className="message-history" role="log" aria-label="Conversation messages" aria-live="polite" ref={historyRef}>
+          {messages.map((message, index) => {
+            const mine = message.sender_id === user.id;
+            const name = mine ? selfName : partyName(message.sender_id);
+            const avatar = mine ? selfProfile?.avatar_path : partyAvatar(message.sender_id);
+            const previous = messages[index - 1];
+            const showDay = !previous || dayLabel(previous.created_at) !== dayLabel(message.created_at);
+            const showNew = firstNewId !== null && String(message.id) === String(firstNewId);
+            return <Fragment key={message.id}>
+              {showDay && <div className="message-day" role="separator"><span>{dayLabel(message.created_at)}</span></div>}
+              {showNew && <div className="message-new" role="separator"><span>New messages</span></div>}
+              <div className={`message ${mine ? 'mine' : 'theirs'}`}>
+                <MemberAvatar name={name} path={avatar} size={28} className="message-avatar" />
+                <div className="message-stack">
+                  {!mine && <span className="message-sender">{name}</span>}
+                  <div className="message-bubble">{message.body}</div>
+                  <span className="message-meta">
+                    <time dateTime={message.created_at}>{clockTime(message.created_at)}</time>
+                    {mine && <span className={`message-status ${message.read_at ? 'is-read' : ''}`}>
+                      <Icon name={message.read_at ? 'check-double' : 'check'} size={12} />
+                      {message.read_at ? 'Read' : 'Sent'}
+                    </span>}
+                  </span>
+                </div>
+              </div>
+            </Fragment>;
+          })}
+          {!messages.length && <p className="message-empty">No messages yet.</p>}
         </div>
-        {conversation?.seller_id === user.id && <details><summary>Quick reply suggestions</summary><p>These only fill the message box. Review before sending.</p>{sellerReplySuggestions.map(text => <button className="text-button" type="button" key={text} disabled={sending} onClick={() => setBody(text)}>{text}</button>)}</details>}
+        {conversation?.seller_id === user.id && <details className="thread-replies"><summary>Quick reply suggestions</summary><p>These only fill the message box. Review before sending.</p>{sellerReplySuggestions.map(text => <button className="text-button" type="button" key={text} disabled={sending} onClick={() => setBody(text)}>{text}</button>)}</details>}
         <ReplyTemplates key={user.id} onUse={setBody} disabled={sending} /><form onSubmit={send}><label>Message<textarea required maxLength={4000} value={body} onChange={event => setBody(event.target.value)} /></label><small>{body.length}/4,000 characters</small>
           <button className="primary-button" disabled={sending || !body.trim()}>{sending ? 'Sending...' : 'Send message'}</button></form>
-      </> : <p>Select a conversation.</p>}
+      </> : <p className="message-thread-empty">Select a conversation to read it.</p>}
     </div></div>
   </section>;
 }

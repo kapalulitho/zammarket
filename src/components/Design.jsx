@@ -15,28 +15,34 @@ export function Icon({name = 'bag', size = 22, ...props}) {
     heart: <path d="M20.8 4.6a5.4 5.4 0 0 0-7.6 0L12 5.8l-1.2-1.2a5.4 5.4 0 1 0-7.6 7.6L12 21l8.8-8.8a5.4 5.4 0 0 0 0-7.6Z"/>,
     plus: <path d="M12 4v16M4 12h16"/>,
     arrow: <path d="M4 12h16m-6-6 6 6-6 6"/>,
+    'arrow-left': <path d="M20 12H4m6-6-6 6 6 6"/>,
     pin: <><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
     check: <path d="m5 12 4 4L19 6"/>,
+    'check-double': <><path d="m2 12 4 4L16 6"/><path d="m11 14 2 2L23 6"/></>,
     spark: <path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/>,
     close: <path d="m6 6 12 12M6 18 18 6"/>,
     menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
     bell:<><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5l-2 3Z"/><path d="M10 21h4M12 2v2"/></>,
+    'bell-off':<><path d="M5 17h14l-2-3V9a5 5 0 0 0-7.6-4.3M9.2 4.3A5 5 0 0 0 7 9v5l-2 3h4"/><path d="M10 21h4M3 3l18 18"/></>,
     calendar:<><rect x="3" y="5" width="18" height="17" rx="3"/><path d="M7 2v6m10-6v6M3 11h18m-13 5h2m4 0h2"/></>,
     briefcase:<><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V3h8v4M3 12l9 3 9-3m-9 0v5"/></>,
     book:<><path d="M12 5C8 2 4 3 2 4v16c3-2 7-2 10 0 3-2 7-2 10 0V4c-3-1-7-2-10 1Zm0 0v15"/></>,
     food:<><path d="M4 2v6m3-6v6m3-6v6M4 8h6l-3 4v10M18 2c-4 5-4 10 0 10V2Zm0 10v10"/></>,
     store:<><path d="M3 10 5 3h14l2 7M4 11v11h16V11M9 22v-8h6v8"/><path d="M3 10c0 3 4 3 4 0 0 3 5 3 5 0 0 3 5 3 5 0 0 3 4 3 4 0"/></>,
+    shield:<><path d="M12 2 20 5v7c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V5l8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></>,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name] ?? paths.bag}</svg>;
 }
 
 export function Brand({compact = false}) {
-  return <><img className="brand-symbol" src="/brand-mark.svg" width="48" height="48" alt=""/>
+  return <><img className="brand-symbol" src="/brand-mark.svg?v=2" width="48" height="48" alt=""/>
     {!compact && <span className="brand-wordmark"><strong>Zam<span>Nexus</span></strong></span>}</>;
 }
 
-export function Welcome({user, onAccount, onSignIn, onSell, onBrowse, hidden, allowBrowse = true}) {
-  return <section className="welcome" hidden={hidden} aria-labelledby="welcome-title">
+export function Welcome({user, onAccount, onSignIn, onSell, onBrowse, onNavigate, hidden, allowBrowse = true}) {
+  const go = (path) => onNavigate ? onNavigate(path) : onBrowse?.();
+  return <div className="welcome-page" hidden={hidden}>
+  <section className="welcome" aria-labelledby="welcome-title">
     <div className="welcome-copy">
       <div className="welcome-eyebrow"><span className="mini-dot"/> A little more local. A lot more possibility.</div>
       <h1 id="welcome-title">Big finds.<br/><span>Closer to home.</span></h1>
@@ -52,10 +58,50 @@ export function Welcome({user, onAccount, onSignIn, onSell, onBrowse, hidden, al
       {!user && allowBrowse && <a className="browse-link" href="/home" onClick={onBrowse ? event=>{event.preventDefault();onBrowse();}:undefined}>Just looking? Explore the marketplace <Icon name="arrow" size={16}/></a>}
     </div>
     <div className="welcome-art"><div className="art-caption"><span className="art-kicker">THE JOY OF FINDING SOMETHING GOOD</span><span>Right here. Around you.</span></div>
-      <img src="/marketplace-illustration.svg" width="560" height="440" alt="An original illustration of a shopping bag, trainers, headphones, and a phone" fetchPriority="high"/>
+      <img src="/marketplace-illustration.svg?v=2" width="560" height="440" alt="An original illustration of a shopping bag, trainers, headphones, and a phone" fetchPriority="high"/>
       <div className="art-bottom"><span>ZamNexus</span><span>Shop Local, Sell Easy. <Icon name="spark" size={17}/></span></div>
     </div>
-  </section>;
+  </section>
+
+  <section className="welcome-market" aria-labelledby="welcome-market-title">
+    <div className="section-heading"><div><span className="eyebrow">START HERE</span><h2 id="welcome-market-title">What you’ll find</h2></div></div>
+    <div className="welcome-tiles">
+      {[
+        ['Explore','bag','Products from sellers near you'],
+        ['Shops','store','Shops and workplaces'],
+        ['Food','food','Restaurants and takeaways'],
+        ['Property','home','Homes, plots and rentals'],
+        ['Jobs','briefcase','Work and opportunities'],
+        ['Events','calendar','What’s happening nearby'],
+        ['Stays','home','Places to stay'],
+        ['Services','user','Trades and professionals'],
+      ].map(([page, icon, blurb]) => <button key={page} className="welcome-tile" onClick={() => go(page)}>
+        <span className="welcome-tile-icon"><Icon name={icon} size={24}/></span>
+        <strong>{page}</strong>
+        <small>{blurb}</small>
+      </button>)}
+    </div>
+  </section>
+
+  <section className="welcome-steps" aria-labelledby="welcome-steps-title">
+    <div className="section-heading"><div><span className="eyebrow">HOW IT WORKS</span><h2 id="welcome-steps-title">Three steps, no surprises</h2></div></div>
+    <ol>
+      <li><span>1</span><div><h3>Find something you like</h3><p>Browse a category or search your town. Every listing shows its price in kwacha and who is selling it.</p></div></li>
+      <li><span>2</span><div><h3>Talk to the seller</h3><p>Ask questions and agree the details in messages before you commit to anything.</p></div></li>
+      <li><span>3</span><div><h3>Meet and collect</h3><p>Check the item in person and pay when you collect. ZamNexus does not take payments on your behalf.</p></div></li>
+    </ol>
+  </section>
+
+  <section className="welcome-trust" aria-labelledby="welcome-trust-title">
+    <div className="section-heading"><div><span className="eyebrow">WHY ZAMNEXUS</span><h2 id="welcome-trust-title">Built to be trusted</h2></div></div>
+    <div className="welcome-trust-grid">
+      <article><Icon name="pin" size={22}/><h3>Made for Zambia</h3><p>Local towns, local sellers, prices in ZMW.</p></article>
+      <article><Icon name="shield" size={22}/><h3>Reviewed businesses</h3><p>A business is only shown publicly after an administrator approves it.</p></article>
+      <article><Icon name="message" size={22}/><h3>Human support</h3><p>Report a listing or ask for help and follow the reply in your inbox.</p></article>
+      <article><Icon name="check" size={22}/><h3>No hidden charges</h3><p>Browsing and messaging are free. You agree the price with the seller.</p></article>
+    </div>
+  </section>
+  </div>;
 }
 
 export function ProductPlaceholder({category}) {

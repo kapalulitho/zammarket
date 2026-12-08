@@ -4,7 +4,18 @@ import {validatePhoto} from './listings';
 export {moduleKinds,moduleInput} from './community.js';
 export function useStage3(group='modules'){
  const [state,setState]=useState({loading:true,ready:false,error:'',missing:false});const [revision,setRevision]=useState(0);
- useEffect(()=>{let active=true;supabase.rpc(group==='commerce'?'stage3_commerce_capabilities':'stage3_capabilities').then(({data,error})=>{
+ useEffect(()=>{let active=true;
+  // Commerce has its own probe, but that function only exists once the commerce
+  // migration is applied. Ask the shared probe first so a backend without
+  // commerce reads as "not open yet" instead of a failed request.
+  const request=group==='commerce'
+   ? supabase.rpc('stage3_capabilities').then(({data,error})=>{
+      if(error)return {data:null,error};
+      if(data?.commerce!==true)return {data:{version:data?.version,safe_variants:false,immutable_receipts:false},error:null};
+      return supabase.rpc('stage3_commerce_capabilities');
+     })
+   : supabase.rpc('stage3_capabilities');
+  request.then(({data,error})=>{
   if(!active)return;if(error){setState({loading:false,ready:false,missing:error.code==='PGRST202'||error.code==='42883',error:'Backend setup is not available.'});return;}
   setState({loading:false,ready:data?.version===2&&(group==='commerce'?data?.safe_variants===true&&data?.immutable_receipts===true:data?.private_media===true),missing:data?.version!==2||(group==='commerce'?data?.safe_variants!==true||data?.immutable_receipts!==true:data?.private_media!==true),error:''});
  }).catch(()=>{if(active)setState({loading:false,ready:false,missing:false,error:'Could not check backend availability. Check your connection.'});});return()=>{active=false;};},[group,revision]);

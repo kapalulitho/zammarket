@@ -1,14 +1,17 @@
 export const THEME_KEY='zammarket.theme';
 let memoryPreference='system';
-export function resolveTheme(preference,systemDark=false){if(preference==='warm'||preference==='emerald')return preference;return preference==='dark'||(preference!=='light'&&systemDark)?'dark':'light';}
-export function themePreference(){try{return ['light','warm','emerald','dark','system'].includes(localStorage.getItem(THEME_KEY))?localStorage.getItem(THEME_KEY):memoryPreference;}catch{return memoryPreference;}}
+// One official palette (Midnight Navy, Soft Grey, Champagne Gold, White).
+// Light and dark are the same system; older "warm"/"sage" preferences fall
+// back to light rather than restoring a palette the product no longer uses.
+export function resolveTheme(preference,systemDark=false){return preference==='dark'||(preference!=='light'&&systemDark)?'dark':'light';}
+export function themePreference(){try{const stored=localStorage.getItem(THEME_KEY);return ['light','dark','system'].includes(stored)?stored:memoryPreference;}catch{return memoryPreference;}}
 export function applyTheme(){
   const theme=resolveTheme(themePreference(),window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme=theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#0C0E12':theme==='warm'?'#F5EFE2':theme==='emerald'?'#F0F2EB':'#F7F4EE');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#0B1220':'#F3F5F8');
 }
 export function setThemePreference(value){
-  if(!['light','warm','emerald','dark','system'].includes(value))return;
+  if(!['light','dark','system'].includes(value))return;
   memoryPreference=value;try{localStorage.setItem(THEME_KEY,value);}catch{/* Theme still works in memory when storage is blocked. */}
   applyTheme();window.dispatchEvent(new Event('zammarket-theme'));
 }

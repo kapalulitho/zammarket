@@ -6,7 +6,7 @@ import { Icon } from './Design';
 import { sortFeedListings } from '../lib/availability';
 import { filterProducts } from '../lib/discovery';
 import ProductCard from './ProductCard';
-import SellerReviews from './SellerReviews';
+import { isBusinessVerified } from '../lib/businessVerification';
 
 export default function SellerProfile({
   seller,
@@ -21,8 +21,10 @@ export default function SellerProfile({
   onReport
 }) {
   const [shop, setShop] = useState(null);
+  const [business, setBusiness] = useState(null);
   const [community, setCommunity] = useState([]);
   const [publicProfile, setPublicProfile] = useState(null);
+  const [verifiedBusiness, setVerifiedBusiness] = useState(false);
   const [items, setItems] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -103,6 +105,19 @@ export default function SellerProfile({
       })
       .catch(() => {});
 
+    // The public directory and the seller page are the same identity: prefer the
+    // verified business record so a shop card never opens a different name.
+    supabase
+      .from('public_business_profiles')
+      .select('name,description,location,logo_path,verification_state')
+      .eq('owner_id', seller.id)
+      .order('name', { ascending: true })
+      .limit(1)
+      .then(({ data, error: failure }) => {
+        if (active && !failure) setBusiness(data?.[0] ?? null);
+      })
+      .catch(() => {});
+
     supabase
       .from('community_entries')
       .select('*')
@@ -122,6 +137,12 @@ export default function SellerProfile({
         if (active && !failure) setPublicProfile(data);
       })
       .catch(() => {});
+
+    // A verification badge is rendered only when the server confirms a genuine
+    // approved decision. A failed or absent RPC never produces a badge.
+    isBusinessVerified(seller.id).then(value => {
+      if (active) setVerifiedBusiness(value);
+    });
 
     const query = supabase
       .from(ready ? 'marketplace_listings' : 'listings')
@@ -185,10 +206,18 @@ export default function SellerProfile({
 
       <h1>
         {shop?.name ||
+          business?.name ||
           publicProfile?.shop_name ||
           seller.name ||
           'Local seller'}
       </h1>
+
+      {verifiedBusiness && (
+        <p className="verification-chip verified">
+          <Icon name="shield" size={16} />
+          <span>Verified business</span>
+        </p>
+      )}
 
       {shop && (
         <section className="shop-about">
@@ -210,6 +239,13 @@ export default function SellerProfile({
               {shop.policies}
             </p>
           )}
+        </section>
+      )}
+
+      {business && !shop && (
+        <section className="shop-about">
+          <p className="preserve-lines">{business.description}</p>
+          {business.location && <p>{business.location}</p>}
         </section>
       )}
 
@@ -418,8 +454,6 @@ export default function SellerProfile({
           Prepare a user report
         </button>
       )}
-
-      <SellerReviews sellerId={seller.id} user={user} />
     </section>
   );
 }

@@ -1,19 +1,73 @@
-import {useScopedSearch} from '../lib/useScopedSearch';
-import CommunityImage from './CommunityImage';
 import {useEffect,useState} from 'react';
 import {supabase} from '../supabase';
-import {useStage3} from '../lib/stage3';
-import StorefrontEditor from './StorefrontEditor';
-import {BackendNotice,ModuleEmpty} from './Stage3Shared';
-export default function Storefronts({user,onSeller,onNavigate,edit=false,search='',profile}){
- const capability=useStage3();const [shops,setShops]=useState([]);const [mine,setMine]=useState(null);const [error,setError]=useState('');const [notice,setNotice]=useState('');const [loaded,setLoaded]=useState(false);const [revision,setRevision]=useState(0);
- const [directorySearch,setDirectorySearch]=useScopedSearch(search,'Shops');
- useEffect(()=>{if(!capability.ready)return;let active=true;const query=edit?supabase.from('seller_shops').select('*').eq('owner_id',user.id):supabase.from('seller_shops').select('*').eq('status','published').order('created_at',{ascending:false}).limit(36);
- query.then(({data,error:failure})=>{if(!active)return;if(failure)throw failure;setShops(data??[]);if(edit)setMine(data?.[0]??null);setError('');}).catch(()=>{if(active)setError('Storefronts could not be loaded.');}).finally(()=>{if(active)setLoaded(true);});return()=>{active=false;};},[capability.ready,edit,user,revision]);
- const filteredShops=shops.filter(shop=>[shop.name,shop.location,shop.description].join(' ').toLowerCase().includes(directorySearch.trim().toLowerCase()));
- return <section className="platform-page"><span className="eyebrow">LOCAL PEOPLE. REAL BUSINESSES.</span><h1>{edit?'Your storefront':'Local businesses'}</h1><p className="muted">{edit?'Create a public shop profile and connect it to your existing product catalogue.':'Published storefronts. No verification badge is shown without an approved verification process.'}</p><BackendNotice capability={capability}/>{error&&<p role="alert">{error}</p>}{notice&&<p role="status" className="success-notice">{notice}</p>}
- {!edit&&<div className="listing-filters"><label>Find a business<input value={directorySearch} onChange={event=>setDirectorySearch(event.target.value)} placeholder="Shop name, town or description"/></label>{directorySearch&&<button className="text-button" onClick={()=>setDirectorySearch('')}>Clear search</button>}</div>}
- {edit?(capability.ready&&!loaded?<p role="status">Loading your storefront...</p>:<StorefrontEditor key={mine?.id??'new'} shop={mine} user={user} profile={profile} ready={capability.ready&&!error} onNavigate={onNavigate} onSaved={next=>{setMine(next);setNotice('Storefront saved.');setRevision(value=>value+1);}}/>)
- :capability.ready&&!loaded?<p role="status">Loading businesses...</p>:error?<ModuleEmpty title="Business discovery is unavailable."/>:filteredShops.length?<div className="module-grid">{filteredShops.map(shop=><button className="module-card" key={shop.id} onClick={()=>onSeller({id:shop.owner_id,name:shop.name})}>{shop.media_paths?.[0]&&<CommunityImage path={shop.media_paths[0]} alt="" loading="lazy"/>}<h2>{shop.name}</h2><p>{shop.location}</p><small>Visit storefront →</small></button>)}</div>:<ModuleEmpty title={capability.ready?(shops.length?'No matching businesses.':'No published storefronts yet.'):'Storefront publishing needs setup.'}/>}
- </section>;
+import {businessTypeForKind, verificationLabel} from '../lib/businessSetup';
+import {useScopedSearch} from '../lib/useScopedSearch';
+
+// Shops come from the approved business directory, not from a separate storefront
+// table: one business identity, one place to manage it.
+export default function Storefronts({user,onSeller,onNavigate,onOpenStore,search=''}){
+  const [publicShops,setPublicShops]=useState([]);
+  const [storefrontInfo,setStorefrontInfo]=useState({});
+  const [own,setOwn]=useState([]);
+  const [error,setError]=useState('');
+  const [loaded,setLoaded]=useState(false);
+  const [directorySearch,setDirectorySearch]=useScopedSearch(search,'Shops');
+
+  useEffect(()=>{
+    let active=true;
+    const directory=supabase.from('public_business_profiles').select('*').order('name',{ascending:true}).limit(60);
+    // A published storefront contributes its own address. Until the storefront
+    // update exists on this deployment the request fails quietly and the
+    // directory still opens each business profile as before.
+    const storefronts=supabase.from('public_storefronts').select('organisation_id,slug,cover_url,logo_url').limit(120).then(result=>result.error?{data:[],error:null}:result).catch(()=>({data:[],error:null}));
+    const mine=user?.id?supabase.from('business_organisations').select('id,owner_id,kind,name,description,location,logo_path,status,verification_state,created_at').eq('owner_id',user.id).order('created_at',{ascending:false}).limit(20):Promise.resolve({data:[],error:null});
+    Promise.all([directory,storefronts,mine]).then(([published,stores,owned])=>{
+      if(!active)return;
+      if(published.error&&owned.error)throw published.error;
+      setPublicShops(published.data??[]);
+      setStorefrontInfo(Object.fromEntries((stores.data??[]).filter(row=>row.organisation_id).map(row=>[row.organisation_id,row])));
+      setOwn(owned.data??[]);
+      setError('');
+    }).catch(()=>{if(active)setError('Businesses could not be loaded right now.');}).finally(()=>{if(active)setLoaded(true);});
+    return()=>{active=false;};
+  },[user?.id]);
+
+  const publishedIds=new Set(publicShops.map(row=>row.id));
+  const draftCount=own.filter(row=>!publishedIds.has(row.id)).length;
+  const all=[...own.filter(row=>!publishedIds.has(row.id)),...publicShops];
+  const term=directorySearch.trim().toLowerCase();
+  const matches=all.filter(row=>[row.name,row.location,row.description].join(' ').toLowerCase().includes(term));
+
+  return <section className="platform-page business-directory">
+    <span className="eyebrow">LOCAL PEOPLE. REAL BUSINESSES.</span>
+    <h1>Local shops and workplaces</h1>
+    {error&&<p role="alert">{error}</p>}
+    <div className="listing-filters"><label>Find a shop or workplace<input value={directorySearch} onChange={event=>setDirectorySearch(event.target.value)} placeholder="Name, town or what they offer"/></label>{directorySearch&&<button className="text-button" onClick={()=>setDirectorySearch('')}>Clear search</button>}</div>
+    <div className="business-directory-actions">
+      <button className="primary-button" onClick={()=>onNavigate?.('Business')}>{user?(draftCount?'Manage your businesses':'Open a shop or workplace'):'Sign in to open a business'}</button>
+      {user&&<button className="secondary-button" onClick={()=>onNavigate?.('Storefront')}>Design a storefront</button>}
+      {user&&<span className="muted">{own.length} owned · {draftCount} waiting for review · {own.length-draftCount} live</span>}
+    </div>
+    {!loaded?<p role="status">Loading businesses…</p>:matches.length?<div className="module-grid">{matches.map(row=>{
+      const type=businessTypeForKind(row.kind);
+      const live=publishedIds.has(row.id);
+      const info=storefrontInfo[row.id];
+      const storefrontSlug=live?(info?.slug||''):'';
+      const cover=info?.cover_url||'';
+      const logo=info?.logo_url||'';
+      const initials=(row.name||'').split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
+      return <button className="module-card shop-card" key={row.id} onClick={()=>storefrontSlug?onOpenStore?.(storefrontSlug):live?onSeller?.({id:row.owner_id,name:row.name}):onNavigate?.('Business')}>
+        <span className={`shop-card-cover${cover?' has-image':''}`} style={cover?{backgroundImage:`url(${cover})`}:undefined} aria-hidden="true">
+          {!cover&&(logo?<img src={logo} alt=""/>:<span>{initials||'ZN'}</span>)}
+        </span>
+        <span className="shop-card-kind">{type.label}</span>
+        <h2>{row.name}</h2>
+        <p>{row.location||'Location not shared'}</p>
+        {row.description&&<small>{row.description.length>110?`${row.description.slice(0,110)}…`:row.description}</small>}
+        <span className={live?'shop-badge shop-badge-live':'shop-badge'}>{live?'Live':'Draft — waiting for review'}</span>
+        {row.verification_state&&row.verification_state!=='unverified'&&<span className="verification-chip">{verificationLabel(row.verification_state)}</span>}
+        {storefrontSlug&&<span className="shop-storefront-line">Open storefront · /store/{storefrontSlug}</span>}
+      </button>;
+    })}</div>:<div className="setup-notice"><strong>{term?'No business matches that search':'No businesses are live yet'}</strong><p>{term?'Try a different name or town.':user?'Create your shop or workplace and an administrator can approve it for the public directory.':'Sign in to create the first shop or workplace on this marketplace.'}</p>{!term&&user&&<button className="secondary-button" onClick={()=>onNavigate?.('Business')}>Create your business</button>}</div>}
+  </section>;
 }

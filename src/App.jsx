@@ -6,11 +6,10 @@ import {workPageKinds} from './lib/workSystems';
 import {WorkspaceProvider} from './components/WorkspacePlans';
 import CustomerWorkspace from './components/CustomerWorkspace';
 import PurchasePlanner from './components/PurchasePlanner';
-import AdminFoundation from './components/AdminFoundation';
+import AdminWelcome from './components/AdminWelcome';
 import SafetyWorkspace from './components/SafetyWorkspace';
 
 import {shoppingListings,shoppingCategory,listingDomain,sectionDestination,searchPage,sectionFromSearch,marketplaceSections} from './lib/marketplaceCategories';
-import MarketplaceCategories from './components/MarketplaceCategories';
 import CoreJourneyGuide from './components/CoreJourneyGuide';
 import {useProductLink,selectProductLink} from './lib/useProductLink';
 import {productLink,productIdFromSearch} from './lib/productLinks';
@@ -31,11 +30,15 @@ import './navigation.css';
 import './ui-refresh.css';
 import './theme-premium.css';
 import './design-system.css';
-import {showDeveloperNotes} from './lib/devNotes';
+import './storefront.css';
+import './final-design.css';
 import { Brand, Icon, EmptyArt, ListingSkeletons } from "./components/Design";
-import { supabase } from "./supabase";
+import { supabase, backendMode } from "./supabase";
 import AuthBoundary from "./components/AuthBoundary";
-import { navigate, pageFromPath, pagePaths, publicPath } from "./lib/routes";
+import {navigate, pageFromPath, pagePaths, publicPath, detailFromPath} from "./lib/routes";
+import {stayPath} from './lib/accommodation';
+import {storefrontPath} from './lib/storefronts';
+import {pendingAction, clearIntent} from './lib/authIntent';
 import {savedListingIds,savedProducts} from "./lib/saved";
 import {filterProducts,rememberViewed,compareSelection} from './lib/discovery';
 import {desktopNavigation,moreNavigation,zambiaProvinces} from './config/platform';
@@ -43,6 +46,8 @@ import useUnreadMessages from './lib/useUnreadMessages';
 import ThemeControl from './components/ThemeControl';
 import InstallApp from './components/InstallApp';
 import ProductCard from './components/ProductCard';
+import MessageToast from './components/MessageToast';
+import AccountStateBanner from './components/AccountStateBanner';
 import ZambiaLocationFields from './components/ZambiaLocationFields';
 import {HomeDestinations,LocalBusinessPreview} from './components/HomeDiscovery';
 import HomeHero,{TrustStrip} from './components/HomeHero';
@@ -50,6 +55,7 @@ import ProductGallery from './components/ProductGallery';
 import { listingPhotos, listingInput, validatePhoto, money } from "./lib/listings";
 import { availability } from "./lib/availability";
 import { availabilityLabel, sortFeedListings } from "./lib/availability";
+import { loadPublicProfiles } from './lib/publicProfiles';
 
 const FoodOperations=lazy(()=>import('./components/FoodOperations'));
 const DeliveryOperations=lazy(()=>import('./components/DeliveryOperations'));
@@ -58,15 +64,16 @@ const WorkOperations=lazy(()=>import('./components/WorkOperations'));
 const CapacityOperations=lazy(()=>import('./components/CapacityOperations'));
 const DigitalLibrary=lazy(()=>import('./components/DigitalLibrary'));
 const AdminReviewOperations=lazy(()=>import('./components/AdminReviewOperations'));
+const ControlCentre=lazy(()=>import('./components/ControlCentre'));
 const AccountHistory=lazy(()=>import('./components/AccountHistory'));
 const MyActivity=lazy(()=>import('./components/MyActivity'));
 const Campuses=lazy(()=>import('./components/Campuses'));
 const Advertise=lazy(()=>import('./components/Advertise'));
 const activityPages=['Orders','Saved','Cart','My Listings','History','Order Centre','Enquiries','Notifications'];
 const accountPages=['Profile','Business','Workspace','Safety'];
-const navPage=name=>name==='Explore'?'Directory':name;
-const sectionPages=['Campuses','Explore','Stays','Logistics','Agriculture','Digital','Property','Delivery','Food','Events','Jobs','Learning','Services','Shops','Storefront','Directory'];
-function navCurrent(name,page){return page===name||(name==='Explore'&&sectionPages.includes(page))||(name==='My Activity'&&activityPages.includes(page))||(name==='Account'&&accountPages.includes(page));}
+const navPage=name=>name;
+const sectionPages=['Campuses','Explore','Stays','Logistics','Agriculture','Digital','Property','Delivery','Food','Events','Jobs','Learning','Services','Shops','Storefront'];
+function navCurrent(name,page){return page===name||(name==='Explore'&&sectionPages.includes(page))||(name==='More'&&page==='Directory')||(name==='My Activity'&&activityPages.includes(page))||(name==='Account'&&accountPages.includes(page));}
 const RevenueOperations=lazy(()=>import('./components/RevenueOperations'));
 const SecureOperations=lazy(()=>import('./components/SecureOperations'));
 const ProductCart=lazy(()=>import('./components/ProductCart'));
@@ -88,6 +95,10 @@ const SavedSearches=lazy(()=>import('./components/SavedSearches'));
 const LocalVerticalMarketplace=lazy(()=>import('./components/LocalVerticalMarketplace'));
 const ModuleMarketplace=lazy(()=>import('./components/ModuleMarketplace'));
 const Storefronts=lazy(()=>import('./components/Storefronts'));
+const StorefrontStudio=lazy(()=>import('./components/StorefrontStudio'));
+const AccommodationMarketplace=lazy(()=>import('./components/AccommodationMarketplace'));
+const PublicStay=lazy(()=>import('./components/PublicStay'));
+const PublicStorefront=lazy(()=>import('./components/PublicStorefront'));
 const InventoryDashboard=lazy(()=>import('./components/InventoryDashboard'));
 const StockPanel=lazy(()=>import('./components/InventoryDashboard').then(module=>({default:module.StockPanel})));
 const RevenueHub=lazy(()=>import('./components/RevenueHub'));
@@ -131,13 +142,14 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
   const [searchScope,setSearchScope]=useState("current");
   const [category, setCategory] = useState("All Items");
   const [page, setPage] = useState(() => pageFromPath(window.location.pathname));
+  const [detail, setDetail] = useState(() => detailFromPath(window.location.pathname));
   const [safetyTarget,setSafetyTarget]=useState(null);
   const ListingsHeading=page==='Saved'?'h1':'h2';
   const visitSignals=useMemo(()=>{void user?.id;return createVisitSignals();},[user?.id]);const [signalRevision,setSignalRevision]=useState(0);
   function recordDiscovery(event){if(visitSignals.record(event))setSignalRevision(value=>value+1);}
   const [cart,setCart]=useState({owner:user?.id??null,lines:[]});const cartLines=cart.owner===(user?.id??null)?cart.lines:[];
   function changeCart(lines){setCart({owner:user?.id??null,lines});}
-  function addToCart(product){if(!user){onLogin();return;}if(availability(product,now)!=='Available'){setActionError('Only available listings can be added to this preview.');return;}const id=String(product.id);const prior=cartLines.find(row=>row.id===id);if(prior?.quantity>=20||cartLines.length>=30&&!prior){setActionError('Use at most 30 products and 20 units each.');return;}changeCart(prior?cartLines.map(row=>row.id===id?{...row,quantity:row.quantity+1}:row):[...cartLines,{id,quantity:1}]);setActionError('');}
+  function addToCart(product){if(!user){onLogin({action:'cart',listingId:product?.id,page,label:'add items to your cart'});return;}if(availability(product,now)!=='Available'){setActionError('Only available listings can be added to this preview.');return;}const id=String(product.id);const prior=cartLines.find(row=>row.id===id);if(prior?.quantity>=20||cartLines.length>=30&&!prior){setActionError('Use at most 30 products and 20 units each.');return;}changeCart(prior?cartLines.map(row=>row.id===id?{...row,quantity:row.quantity+1}:row):[...cartLines,{id,quantity:1}]);setActionError('');}
   function logoutWithCartReset(){changeCart([]);setRecentIds([]);visitSignals.enable(false);return onLogout();}
   const [selectedProduct, setSelectedProduct] = useState(null);
   // WhatsApp number of the listing's owner, shown only if they chose to share it.
@@ -145,9 +157,18 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
   useEffect(() => {
     setSellerContact(null);
     if (!selectedProduct || !user) return;
+    const sellerId = selectedProduct.user_id;
+    if (!sellerId) return;
     let active = true;
-    supabase.from('marketplace_profiles').select('whatsapp,show_whatsapp').eq('id', selectedProduct.user_id).maybeSingle()
-      .then(({ data }) => { if (active) setSellerContact(data); });
+    // The profiles table is owner-readable only; the public RPC returns the
+    // WhatsApp number only when the seller chose to share it.
+    loadPublicProfiles([sellerId])
+      .then(rows => {
+        if (!active) return;
+        const shared = rows[String(sellerId)]?.whatsapp;
+        setSellerContact(shared ? { whatsapp: shared } : null);
+      })
+      .catch(() => { if (active) setSellerContact(null); });
     return () => { active = false; };
   }, [selectedProduct?.id, user]);
   const linkedProductId=useProductLink();
@@ -191,6 +212,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
   }, []);
   const [featuresReady, setFeaturesReady] = useState(false);
   const unreadMessages=useUnreadMessages(user,featuresReady);
+  const unreadCount=unreadMessages.count;
   useEffect(()=>{if(!linkedProductId)return;let active=true;if(linkedProductId==='invalid'){Promise.resolve().then(()=>{if(active)setProductLinkError('This product link is invalid.');});return()=>{active=false;};}supabase.from(featuresReady?'marketplace_listings':'listings').select('*').eq('id',linkedProductId).maybeSingle().then(({data,error})=>{if(!active)return;if(error||!data||data.deleted_at||listingDomain(data)!=='shopping'){setProductLinkError('This product is unavailable or you do not have access.');setSelectedProduct(null);}else{setProductLinkError('');setSelectedProduct(data);}}).catch(()=>{if(active)setProductLinkError('The product link could not be loaded. Please retry.');});return()=>{active=false;};},[linkedProductId,featuresReady]);
   const [availabilityMode, setAvailabilityMode] = useState("now");
   const [clockOffset, setClockOffset] = useState(0);
@@ -258,6 +280,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
     const syncPage = () => {
       const path = window.location.pathname;
       setPage(pageFromPath(path));
+      setDetail(detailFromPath(path));
       setSelectedProduct(null);
       // /seller restores the remembered seller so back/forward and refresh keep the view.
       setSeller(path==='/seller'?restoreSeller():null);
@@ -299,6 +322,26 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
   },[user]);
   function retryLikes(){setLikesLoading(true);setLikesError('');return loadLikes();}
 
+  // After sign-in, pick up whatever the guest was trying to do. Saving is the
+  // one action that can be completed without another tap; everything else
+  // returns to the exact page and explains how to continue.
+  const [resumeNotice,setResumeNotice]=useState('');
+  useEffect(()=>{
+    if(!user)return;
+    const intent=pendingAction();
+    if(!intent)return;
+    clearIntent();
+    if(intent.action==='save'&&intent.listingId){
+      supabase.from('likes').insert({listing_id:intent.listingId,user_id:user.id}).then(({error})=>{
+        if(!mounted.current)return;
+        if(!error||error.code==='23505'){setResumeNotice('Saved to your account. You can find it under Saved.');loadLikes();}
+        else setResumeNotice('You are signed in. Select Save on the listing to keep it.');
+      });
+      return;
+    }
+    setResumeNotice(intent.action==='publish'?'You are signed in. Finish your listing whenever you are ready.':'You are signed in — continue where you left off.');
+  },[user?.id]);
+
   function likeCount(listingId) {
     return likes.filter((l) => l.listing_id === listingId).length;
   }
@@ -307,7 +350,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
   function isLiked(listingId) {return ownSavedIds.has(String(listingId));}
 
   async function toggleLike(listingId) {
-    if(!user){onLogin();return;}
+    if(!user){onLogin({action:'save',listingId,page,label:'save this listing'});return;}
     if(likeBusy.current||likesLoading||likesError)return;
     likeBusy.current=true;setSavingLike(listingId);setActionError('');
     const wasSaved=isLiked(listingId);
@@ -372,7 +415,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
   }
 
   async function messageSeller(product) {
-    if(!user){onLogin();return;}
+    if(!user){onLogin({action:'message',listingId:product.id,page,label:'message this seller'});return;}
     if (!featuresReady) {setActionError("Messaging is opening soon. Please check back shortly."); return;}
     if (startingConversation) return;
     setStartingConversation(true); setActionError("");
@@ -388,16 +431,27 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
 
   function openProduct(product) {
     recordDiscovery({kind:'product',action:'click',id:String(product.id),label:product.title,category:product.category,location:product.location});
+    setDetail(null);
     setSelectedProduct(product);
     selectProductLink(product.id);
     setRecentIds(ids=>rememberViewed(ids,product.id));
     window.scrollTo({top:0,behavior:scrollBehavior()});
   }
 
+  function openConversation(conversationId){
+    if(!user)return;
+    setBackTo(page);
+    setInitialConversation(conversationId);
+    goTo('Messages');
+  }
+
   const [categoryIntent,setCategoryIntent]=useState({page:null,action:null,nonce:0});const [categoryNotice,setCategoryNotice]=useState({page:null,text:''});
   const [backTo,setBackTo]=useState(null);const returnPages=['Messages','My Listings','Post'];
   // Forget the "go back" target once the person leaves Post / My Listings / Messages, and reset the category action so returning does not reopen a form.
-  useEffect(()=>{if(showDeveloperNotes)document.documentElement.setAttribute('data-staging','1');},[]);
+  useEffect(()=>{if(backendMode==='staging')document.documentElement.setAttribute('data-staging','1');},[]);
+  // Keep the address bar on the one Explore route after the old /categories
+  // link is followed, so sharing or refreshing never reintroduces a second view.
+  useEffect(()=>{if(window.location.pathname==='/categories'){navigate('/explore',true);setPage('Explore');}},[]);
   useEffect(()=>{if(page!=='Post'){setPostKind(null);setPostStep(1);setPostCampus('');}},[page]);
   useEffect(()=>{if(!returnPages.includes(page))setBackTo(null);if(categoryIntent.page&&categoryIntent.page!==page)setCategoryIntent({page:null,action:null,nonce:0});},[page]);
   // The prefilled "is this still available?" draft belongs to one freshly started conversation only.
@@ -409,10 +463,10 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
     // Shop: reuse the existing Post and My Listings pages.
     if(page==='Explore'){setBackTo(page);if(action==='post'){setPostKind('product');setPostCampus('');}goTo(action==='post'?'Post':'My Listings');return;}
     // Actions that change data need an account; browsing never does.
-    if(!user){onLogin();return;}
+    if(!user){onLogin({action:action==='post'?'publish':'manage',page,label:action==='post'?`publish a ${(categoryLabels[page]||page).toLowerCase()} listing`:`open your ${(categoryLabels[page]||page).toLowerCase()} listings`});return;}
     if(bridgedCategories.includes(page)){setCategoryNotice({page:null,text:''});setCategoryIntent({page,action,nonce:Date.now()});return;}
     const label=categoryLabels[page]||page;
-    setCategoryNotice({page,text:action==='post'?`Posting in ${label} opens when its setup is complete. You can browse listings below.`:`Your ${label} listings will appear here when posting opens. You can browse listings below.`});
+    setCategoryNotice({page,text:action==='post'?`Publishing ${label.toLowerCase()} opens soon. You can explore everything available in this section now.`:`Your ${label.toLowerCase()} listings will appear here once publishing opens. You can keep browsing below.`});
   }
   function startProductPost(campusName=''){setPostKind('product');setPostCampus(campusName);setPostStep(1);goTo('Post');}
   const navPost=target=>target==='Post'?startProductPost():goTo(target);
@@ -423,12 +477,15 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
     setPostStep(step=>Math.min(3,step+1));
   }
   function goTo(nextPage,{preserveSearch=false}={}) {
+    // /categories used to be a second discovery screen. One Explore page now
+    // serves every entry point; old links and bookmarks land there.
+    if(nextPage==='Categories')nextPage='Explore';
     nextPage=sectionDestination(nextPage,Object.keys(pagePaths));
     if(!nextPage){setActionError("This section is not available.");return;}
     if(!preserveSearch)setSearchScope("current");
     if(nextPage!==page&&!preserveSearch)setSearch("");
     if(['Services','Events','Jobs','Learning','Property','Delivery','Food','Agriculture','Digital'].includes(nextPage))recordDiscovery({kind:'service',action:'click',id:nextPage,label:nextPage==='Digital'?'Digital Products':nextPage,location:locationFilter});
-    if(!user&&!publicPath(pagePaths[nextPage]??'/home')){onLogin();return;}
+    if(!user&&!publicPath(pagePaths[nextPage]??'/home')){onLogin({action:nextPage==='Post'?'publish':'manage',page:nextPage,label:nextPage==='Post'?'publish a listing':`open ${(categoryLabels[nextPage]||nextPage).toLowerCase()}`});return;}
     if(nextPage==='Saved')clearFilters();
     if(menuRef.current)menuRef.current.open=false;
     setCommunityEntry(null);
@@ -529,11 +586,29 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
     }
   }
 
+  // The Control Centre has its own protected layout. It never renders the public
+  // header, navigation or footer. Authorisation happens in the component via the
+  // server-side admin_session() RPC; the route itself is not the boundary.
+  if (page === 'Control Centre') {
+    return (
+      <Suspense fallback={<section className="session-screen" role="status"><span className="session-spinner"/><p>Opening the Control Centre…</p></section>}>
+        <ControlCentre
+          key={user?.id || 'guest'}
+          user={user}
+          onExit={() => goTo('Home')}
+          onSignIn={() => navigate('/signin')}
+        />
+      </Suspense>
+    );
+  }
+
+  const filtersActive = Boolean(search.trim() || category !== 'All Items' || locationFilter || conditionFilter || minPrice !== '' || maxPrice !== '' || statusFilter !== 'all');
+
   return (
     <div className={`app-shell ${compareIds.length?'has-comparison':''}`}>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="topbar">
-        <details className="nav-menu" ref={menuRef} onKeyDown={event=>{if(event.key==='Escape'){event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus();}}}><summary aria-label="Open ZamNexus navigation"><Icon name="menu"/></summary><div className="nav-menu-panel"><span className="eyebrow">YOUR ZAMNEXUS</span><nav aria-label="All services and pages">{[...desktopNavigation,...moreNavigation].map(([name,icon])=><button key={name} className={[desktopNavigation.some(row=>row[0]===name)?'dup-desktop':'',desktopNavigation.some(row=>row[0]===name)?'dup-bottom':''].join(' ').trim()||undefined} onClick={()=>goTo(navPage(name))}><Icon name={icon} size={18}/>{name==='Post'?'Sell':name}{name==='Messages'&&unreadMessages>0&&<span className="nav-badge">{unreadMessages>99?'99+':unreadMessages}</span>}</button>)}</nav><InstallApp/><ThemeControl/></div></details>
+        <details className="nav-menu" ref={menuRef} onKeyDown={event=>{if(event.key==='Escape'){event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus();}}}><summary aria-label="Open ZamNexus navigation"><Icon name="menu"/></summary><div className="nav-menu-panel"><span className="eyebrow">YOUR ZAMNEXUS</span><nav aria-label="All services and pages">{[...desktopNavigation,...moreNavigation].map(([name,icon])=><button key={name} className={[desktopNavigation.some(row=>row[0]===name)?'dup-desktop':'',desktopNavigation.some(row=>row[0]===name)?'dup-bottom':''].join(' ').trim()||undefined} onClick={()=>goTo(navPage(name))}><Icon name={icon} size={18}/>{name==='Post'?'Sell':name}{name==='Messages'&&unreadCount>0&&<span className="nav-badge">{unreadCount>99?'99+':unreadCount}</span>}</button>)}</nav><InstallApp/><ThemeControl/></div></details>
         <button className="brand" onClick={() => goTo("Home")}>
           <Brand />
         </button>
@@ -560,27 +635,50 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
         {page!=="Home"&&<button className="sell-button" onClick={() => goTo("Post")}>
           <Icon name="plus" size={18}/> <span>Sell an item</span>
         </button>}
-        <button className="header-signin" disabled={logoutBusy} onClick={user?logoutWithCartReset:onLogin}>
+        <button className="header-signin" disabled={logoutBusy} onClick={user?logoutWithCartReset:()=>navigate('/signin')}>
           {user ? logoutBusy ? "Signing out..." : "Log out" : "Sign In"}
         </button>
-        <button className="profile-trigger" aria-label={user?'Open profile':'Sign in'} onClick={()=>user?goTo('Profile'):onLogin()}><Icon name="user"/></button>
+        <button className="profile-trigger" aria-label={user?'Open profile':'Sign in'} onClick={()=>user?goTo('Profile'):navigate('/signin')}><Icon name="user"/></button>
         <button className="notification-trigger" aria-label="Open notifications" onClick={()=>goTo('Notifications')}><Icon name="bell"/></button>
       </header>
       <nav className="account-nav" aria-label="Desktop navigation">
-        {desktopNavigation.map(([name])=><button key={name} aria-current={navCurrent(name,page)?'page':undefined} onClick={()=>goTo(navPage(name))}>{name==='Post'?'Sell':name}{name==='Messages'&&unreadMessages>0&&<span className="nav-badge">{unreadMessages>99?'99+':unreadMessages}</span>}</button>)}
+        {desktopNavigation.map(([name])=><button key={name} aria-current={navCurrent(name,page)?'page':undefined} onClick={()=>goTo(navPage(name))}>{name==='Post'?'Sell':name}{name==='Messages'&&unreadCount>0&&<span className="nav-badge">{unreadCount>99?'99+':unreadCount}</span>}</button>)}
       </nav>
 
       <main id="main-content">
         
         {backTo&&returnPages.includes(page)&&<button type="button" className="back-link" onClick={()=>goTo(backTo)}>← Back to {categoryLabels[backTo]||backTo}</button>}
-        {['Explore','Stays','Logistics','Agriculture','Digital','Property','Delivery','Food','Events','Jobs','Learning','Services'].includes(page)&&<SectionHeader category={page} actions={page==='Explore'||page==='Property'||page==='Food'} onAction={categoryAction} onBack={()=>window.history.length>1?window.history.back():goTo('Directory')} notice={categoryNotice.page===page?categoryNotice.text:''}/>}
+        {!detail&&['Explore','Stays','Logistics','Agriculture','Digital','Property','Delivery','Food','Events','Jobs','Learning','Services'].includes(page)&&<SectionHeader category={page} actions={page==='Explore'||page==='Property'||page==='Food'} signedIn={!!user} onAction={categoryAction} onBack={()=>window.history.length>1?window.history.back():goTo('Directory')} notice={categoryNotice.page===page?categoryNotice.text:''}/>}
         <Suspense fallback={<section className="session-screen" role="status"><span className="session-spinner"/><p>Loading your page...</p></section>}>
+        <AccountStateBanner user={user} onNavigate={goTo}/>
         {actionError && <p role="alert" className="app-notice">{actionError}</p>}
+        {resumeNotice && <p role="status" className="app-notice account-resume-note">{resumeNotice} <button className="text-button" onClick={()=>setResumeNotice('')}>Dismiss</button></p>}
         {linkedProductId&&productLinkError&&<p role="alert" className="app-notice">{productLinkError} <button onClick={()=>goTo('Home')}>Browse products</button></p>}
         {likesError && <p role="alert" className="app-notice">{likesError} <button className="text-button" onClick={retryLikes}>Retry saved products</button></p>}
-        {!user && <p className="guest-browse-note">Welcome, browse local finds. <button className="text-button" onClick={onLogin}>Sign in to save, message or sell</button></p>}
 
-        {selectedProduct ? (
+        {detail?.kind === 'stay' ? (
+          <PublicStay
+            key={detail.slug}
+            slug={detail.slug}
+            user={user}
+            onLogin={onLogin}
+            onNavigate={goTo}
+            onConversation={openConversation}
+          />
+        ) : detail?.kind === 'store' ? (
+          <PublicStorefront
+            key={detail.slug}
+            slug={detail.slug}
+            user={user}
+            onLogin={onLogin}
+            onNavigate={goTo}
+            onOpenProduct={product => { setBackTo('Shops'); openProduct(product); }}
+            onConversation={openConversation}
+            savedIds={ownSavedIds}
+            onToggleSave={product => toggleLike(product.id)}
+            savingLike={savingLike}
+          />
+        ) : selectedProduct ? (
           <section className="detail-page">
             <button className="back-button" onClick={() => goTo(backTo&&returnPages.includes(backTo)?backTo:'Home')}>
               {backTo&&returnPages.includes(backTo)?`← Back to ${backTo}`:'← Back to listings'}
@@ -625,22 +723,23 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
                   {user&&<small> · {likeCount(selectedProduct.id)} {likeCount(selectedProduct.id)===1?'save':'saves'}</small>}
                 </button>
                 <br />
-                <button className="text-button" onClick={()=>{setSafetyTarget({kind:'listing',reference:String(selectedProduct.id)});goTo('Safety');}}>Prepare a listing report</button><button className="secondary-button" onClick={()=>addToCart(selectedProduct)}>Add to cart preview</button><button className="text-button" onClick={()=>goTo('Cart')}>Open cart ({cartLines.reduce((sum,row)=>sum+row.quantity,0)})</button><button className="secondary-button compare-product" aria-pressed={compareIds.includes(String(selectedProduct.id))} onClick={()=>toggleCompare(selectedProduct.id)}>{compareIds.includes(String(selectedProduct.id))?'Remove from comparison':'Compare product'}</button>
+                <button className="text-button" onClick={()=>{setSafetyTarget({kind:'listing',reference:String(selectedProduct.id)});goTo('Safety');}}>Prepare a listing report</button><button className="secondary-button" onClick={()=>addToCart(selectedProduct)}>Add to cart</button><button className="text-button" onClick={()=>goTo('Cart')}>Open cart ({cartLines.reduce((sum,row)=>sum+row.quantity,0)})</button><button className="secondary-button compare-product" aria-pressed={compareIds.includes(String(selectedProduct.id))} onClick={()=>toggleCompare(selectedProduct.id)}>{compareIds.includes(String(selectedProduct.id))?'Remove from comparison':'Compare product'}</button>
                 {user?.id === selectedProduct.user_id ?
                   <button className="primary-button" onClick={() => goTo("My Listings")}>Manage my listings</button> :
                   <span className="listing-actions">
                     <button className="primary-button" disabled={startingConversation||(user&&!featuresReady)} onClick={() => messageSeller(selectedProduct)}>
                       {startingConversation ? "Opening..." : "Message Seller"}
                     </button>
-                    {sellerContact?.show_whatsapp && sellerContact.whatsapp &&
+                    {sellerContact?.whatsapp &&
                       <a className="secondary-button" href={`https://wa.me/${sellerContact.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi, is the "${selectedProduct.title}" still available?`)}`} target="_blank" rel="noopener noreferrer">WhatsApp Seller</a>}
                   </span>}
               </div>
             </div>
           </section>
-        ) : ['Stays','Logistics'].includes(page)? <BusinessServiceDirectory key={`${page}-${user?.id||'guest'}`} kind={page} user={user} initialSearch={search} onNavigate={goTo}/> : ['Agriculture','Digital'].includes(page)? <LocalVerticalMarketplace key={page} kind={page} user={user} initialSearch={search} onNavigate={goTo}/> : ['Events','Jobs','Services','Learning'].includes(page)? <ModuleMarketplace key={`${page}-${user?.id||'guest'}`} onNavigate={goTo} onActivity={recordDiscovery} kind={{Events:'event',Jobs:'job',Services:'service',Learning:'learning'}[page]} user={user} onLogin={onLogin} onSeller={openSeller} initialEntry={communityEntry} initialSearch={search}/> : page==='Directory'? <ServicesDirectory onNavigate={goTo}/> : page==='Property'? <PropertyMarketplace key={user?.id||'guest-property'} initialSearch={search} user={user} onLogin={onLogin} onSeller={openSeller} onNavigate={goTo} intent={categoryIntent.page==='Property'?categoryIntent:null}/> : page==='Delivery'? <DeliveryWorkspace key={user?.id||'guest-delivery'} user={user} onLogin={onLogin} onNavigate={goTo}/> : page==='Food'? <FoodMarketplace initialSearch={search} onNavigate={goTo} intent={categoryIntent.page==='Food'?categoryIntent:null}/> : page==='Shops'? <Storefronts user={user} onSeller={openSeller} onNavigate={goTo} search={search}/> : page==='Storefront'&&user? <Storefronts user={user} profile={profile} edit onNavigate={goTo}/> : page==='Inventory'&&user? <InventoryDashboard user={user} onNavigate={goTo}/> : page==='Promotions'&&user? <RevenueHub user={user} onNavigate={goTo}/> : page==='Notifications'&&user? <NotificationInbox user={user} onNavigate={goTo}/> : page==='Enquiries'&&user? <EnquiryInbox user={user}/> : page==='Cart'? <ProductCart loading={loading} loadError={loadError} onRefresh={loadProducts} lines={cartLines} products={products} now={now} onChange={changeCart} onNavigate={goTo}/> : page==='Orders'? <PurchasePlanner key={user?.id||'guest'} lines={cartLines} products={products} now={now} onNavigate={goTo}/> : page==='Revenue Operations'&&user? <RevenueOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Secure Operations'&&user? <SecureOperations key={user.id} user={user} onNavigate={goTo}/> : page==='History'&&user? <AccountHistory key={user.id} user={user} onNavigate={goTo}/> : page==='Admin Review'&&user? <AdminReviewOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Digital Library'&&user? <DigitalLibrary key={user.id} user={user} onNavigate={goTo}/> : ['Accommodation Operations','Event Operations'].includes(page)&&user? <CapacityOperations key={page+user.id} kind={page==='Event Operations'?'event':'stay'} user={user} onNavigate={goTo}/> : workPageKinds[page]&&user? <WorkOperations key={page+user.id} kind={workPageKinds[page]} user={user} onNavigate={goTo}/> : page==='Order Centre'&&user? <ShopOrderCentre key={user.id} user={user} products={products} lines={cartLines} onNavigate={goTo}/> : page==='Food Operations'&&user? <FoodOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Delivery Operations'&&user? <DeliveryOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Workspace'&&user? <CustomerWorkspace onNavigate={goTo} recentProducts={recentProducts} onOpen={openProduct}/> : page==='Admin'&&user? <AdminFoundation key={user.id} user={user} onNavigate={goTo}/> : page==='Safety'? <SafetyWorkspace key={(user?.id??'guest')+(safetyTarget?.reference||'')} initialTarget={safetyTarget} user={user} onNavigate={goTo}/> : page==='Business'&&user? <BusinessWorkspace key={user.id} user={user} profile={profile} ready={featuresReady} onNavigate={navPost}/> : page==='Compare'? <CompareProducts items={comparisonProducts} onRemove={toggleCompare} onOpen={openProduct} onBrowse={()=>goTo('Explore')} formatMoney={money} now={now}/> : page === "Messages" ? (
-          <Messages key={`${user?.id ?? "guest"}-${initialConversation ?? "inbox"}`} user={user} ready={featuresReady}
-            initialConversation={initialConversation} initialDraft={initialDraft} onOpenListing={openProduct} onLogin={() => goTo("Profile")} />
+        ) : page==='Stays'? <AccommodationMarketplace key={`stays-${user?.id||'guest'}`} user={user} onLogin={onLogin} onNavigate={goTo} initialSearch={search} onOpenStay={slug=>navigate(stayPath(slug))}/> : page==='Logistics'? <BusinessServiceDirectory key={`${page}-${user?.id||'guest'}`} kind={page} user={user} initialSearch={search} onNavigate={goTo}/> : ['Agriculture','Digital'].includes(page)? <LocalVerticalMarketplace key={page} kind={page} user={user} initialSearch={search} onNavigate={goTo}/> : ['Events','Jobs','Services','Learning'].includes(page)? <ModuleMarketplace key={`${page}-${user?.id||'guest'}`} onNavigate={goTo} onActivity={recordDiscovery} kind={{Events:'event',Jobs:'job',Services:'service',Learning:'learning'}[page]} user={user} onLogin={onLogin} onSeller={openSeller} initialEntry={communityEntry} initialSearch={search}/> : ['Directory','More'].includes(page)? <ServicesDirectory onNavigate={goTo} onLogin={onLogin} user={user}/> : page==='Property'? <PropertyMarketplace key={user?.id||'guest-property'} initialSearch={search} user={user} onLogin={onLogin} onSeller={openSeller} onNavigate={goTo} intent={categoryIntent.page==='Property'?categoryIntent:null}/> : page==='Delivery'? <DeliveryWorkspace key={user?.id||'guest-delivery'} user={user} onLogin={onLogin} onNavigate={goTo}/> : page==='Food'? <FoodMarketplace initialSearch={search} onNavigate={goTo} intent={categoryIntent.page==='Food'?categoryIntent:null}/> : page==='Shops'? <Storefronts user={user} onSeller={openSeller} onNavigate={goTo} onOpenStore={slug=>navigate(storefrontPath(slug))} search={search}/> : page==='Storefront'&&user? <StorefrontStudio key={'storefront-'+user.id} user={user} onLogin={onLogin} onNavigate={goTo}/> : page==='Inventory'&&user? <InventoryDashboard user={user} onNavigate={goTo}/> : page==='Promotions'&&user? <RevenueHub user={user} onNavigate={goTo}/> : page==='Notifications'&&user? <NotificationInbox user={user} onNavigate={goTo}/> : page==='Enquiries'&&user? <EnquiryInbox user={user}/> : page==='Cart'? <ProductCart loading={loading} loadError={loadError} onRefresh={loadProducts} lines={cartLines} products={products} now={now} onChange={changeCart} onNavigate={goTo}/> : page==='Orders'? <PurchasePlanner key={user?.id||'guest'} lines={cartLines} products={products} now={now} onNavigate={goTo}/> : page==='Revenue Operations'&&user? <RevenueOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Secure Operations'&&user? <SecureOperations key={user.id} user={user} onNavigate={goTo}/> : page==='History'&&user? <AccountHistory key={user.id} user={user} onNavigate={goTo}/> : page==='Admin Review'&&user? <AdminReviewOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Digital Library'&&user? <DigitalLibrary key={user.id} user={user} onNavigate={goTo}/> : ['Accommodation Operations','Event Operations'].includes(page)&&user? <CapacityOperations key={page+user.id} kind={page==='Event Operations'?'event':'stay'} user={user} onNavigate={goTo}/> : workPageKinds[page]&&user? <WorkOperations key={page+user.id} kind={workPageKinds[page]} user={user} onNavigate={goTo}/> : page==='Order Centre'&&user? <ShopOrderCentre key={user.id} user={user} products={products} lines={cartLines} onNavigate={goTo}/> : page==='Food Operations'&&user? <FoodOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Delivery Operations'&&user? <DeliveryOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Workspace'&&user? <CustomerWorkspace onNavigate={goTo} recentProducts={recentProducts} onOpen={openProduct}/> : page==='Admin'&&user? <AdminWelcome key={user.id} user={user} onNavigate={goTo}/> : page==='Safety'? <SafetyWorkspace key={(user?.id??'guest')+(safetyTarget?.reference||'')} initialTarget={safetyTarget} user={user} onNavigate={goTo}/> : page==='Business'&&user? <BusinessWorkspace key={user.id} user={user} profile={profile} ready={featuresReady} onNavigate={navPost}/> : page==='Compare'? <CompareProducts items={comparisonProducts} onRemove={toggleCompare} onOpen={openProduct} onBrowse={()=>goTo('Explore')} formatMoney={money} now={now}/> : page === "Messages" ? (
+          <Messages key={`${user?.id ?? "guest"}-${initialConversation ?? "inbox"}`} user={user} profile={profile} ready={featuresReady}
+            initialConversation={initialConversation} initialDraft={initialDraft} unreadCounts={unreadMessages.byConversation} unreadRows={unreadMessages.rows}
+            onOpenListing={product=>{setBackTo('Messages');openProduct(product);}} onOpenSeller={openSeller} onLogin={() => goTo("Profile")} />
         ) : page === "My Listings" && user ? (
           <MyListings onNavigate={navPost} key={user.id} user={user} ready={featuresReady} now={now} onChanged={() => loadProducts()} onView={product=>{setBackTo('My Listings');openProduct(product);}} />
         ) : page === "Seller" && seller ? (
@@ -651,7 +750,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
         ) : page === "Campuses" ? (
           <Campuses products={products} onOpen={openProduct} money={money} onNavigate={goTo} onPost={startProductPost} />
         ) : page === "My Activity" && user ? (
-          <MyActivity onNavigate={goTo} />
+          <MyActivity onNavigate={goTo} recent={recentProducts} onOpenProduct={openProduct} onClearRecent={()=>setRecentIds([])} />
         ) : (page === "Account" || page === "Profile") && user ? (
           <AccountProfile key={user.id} user={user} profile={profile} onProfileSaved={onProfileSaved} onNavigate={goTo} onLogout={logoutWithCartReset} logoutBusy={logoutBusy} />
         ) : page === "Post" ? (
@@ -785,11 +884,8 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
           </section>
         ) : (
           <>
-            {page === "Home" && !search.trim() && <><HomeHero onNavigate={goTo}/><HomeDestinations onNavigate={goTo}/></>}
-            {page==='Categories'&&<MarketplaceCategories onNavigate={goTo}/>}
-            {page==='Explore'&&<section className="member-welcome"><span className="eyebrow">SHOP</span><h1>Shop local finds.</h1><p>Browse by category, search or filter — no location tracking is used.</p></section>}
+            {page === "Home" && !search.trim() && <><HomeHero onNavigate={goTo} photos={products.flatMap(item=>listingPhotos(item).slice(0,1)).slice(0,3)}/><HomeDestinations onNavigate={goTo}/></>}
             {page==='Explore'&&<><CoreJourneyGuide onNavigate={goTo} ready={featuresReady}/><SavedSearches key={user?.id||"guest"} owner={user?.id||"guest"} filters={{search,category,location:locationFilter,condition:conditionFilter,minPrice,maxPrice,status:statusFilter,sort}} onApply={query=>{setSearch(query.search);setCategory(query.category);setLocationFilter(query.location);setConditionFilter(query.condition);setMinPrice(query.minPrice);setMaxPrice(query.maxPrice);setStatusFilter(query.status);setSort(query.sort);goTo("Explore");}}/></>}
-            {page==='Home'&&recentProducts.length>0&&<section className="recent-section"><div className="section-heading"><div><span className="eyebrow">YOUR CURRENT VISIT</span><h2>Recently viewed.</h2><p className="muted">Kept only in memory for this visit.</p></div><button className="text-button" onClick={()=>setRecentIds([])}>Clear history</button></div><div className="product-grid">{recentProducts.slice(0,4).map(product=><ProductCard key={product.id} product={product} onOpen={openProduct} formatMoney={money}/>)}</div></section>}
 
             <section className="category-section" hidden={page==='Saved'||(page==='Home'&&!search.trim())}>
               {page==='Home'&&<div className="section-heading">
@@ -816,7 +912,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
               </div>
             </section>
 
-            <section className={`listings-section ${page==='Home'&&!search.trim()?'home-feed':''}`} id="listings" hidden={page === "Categories"}>
+            <section className={`listings-section ${page==='Home'&&!search.trim()?'home-feed':''}`} id="listings">
               <div className="section-heading listings-heading">
                 <div>
                   {(page!=='Explore'||search.trim()||category!=='All Items')&&<span className="eyebrow">{page==='Saved'?'KEPT FOR ANOTHER LOOK':search.trim()?'SEARCH RESULTS':'FRESH FROM THE NEIGHBOURHOOD'}</span>}
@@ -850,47 +946,76 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
                 </div>
               ) : filteredProducts.length ? (
                 <><p className="smart-summary">{smart&&<>Showing: {smart.summary.join(' · ')} <button type="button" className="text-button" onClick={()=>setSearch('')}>Clear</button></>}</p><div className="product-grid">
-                  {filteredProducts.slice(0,page==='Home'&&!search.trim()?8:feedLimit).map(product=><ProductCard key={product.id} product={product} onOpen={openProduct} formatMoney={money}/>)}
+                  {filteredProducts.slice(0,page==='Home'&&!search.trim()?8:feedLimit).map(product=><ProductCard key={product.id} product={product} onOpen={openProduct} formatMoney={money} saved={user?isLiked(product.id):false} saving={savingLike===product.id} onToggleSave={item=>toggleLike(item.id)}/>)}
                 </div></>
               ) : (
                 <div className="empty-state">
                   <EmptyArt/>
-                  <h3>{page==='Saved'?'No saved items yet':search.trim()?'Not available on ZamNexus yet':'No listings yet'}</h3>
-                  
-                  <button
-                    className="primary-button"
-                    onClick={() => {
-                      clearFilters();
-                    }}
-                  >
-                    Clear filters
-                  </button>
-                  {page==='Saved'&&<button className="text-button" onClick={()=>goTo('Home')}>Browse products</button>}
+                  {page==='Saved' ? <>
+                    <h3>Nothing saved yet.</h3>
+                    <p className="muted">Tap the heart on any listing to keep it here for later.</p>
+                    <button className="primary-button" onClick={()=>goTo('Home')}>Browse products</button>
+                  </> : search.trim() ? <>
+                    <h3>Nothing matched “{search.trim()}”.</h3>
+                    <p className="muted">Try fewer words, a different town, or browse a category instead.</p>
+                    <button className="primary-button" onClick={()=>{setSearch('');clearFilters();}}>Clear search</button>
+                  </> : filtersActive ? <>
+                    <h3>No listings match these filters.</h3>
+                    <p className="muted">Try a wider price range, another town, or any availability.</p>
+                    <button className="primary-button" onClick={clearFilters}>Clear filters</button>
+                  </> : <>
+                    <h3>The marketplace is just getting started.</h3>
+                    <p className="muted">Be the first to post something for sale — or open a shop so customers can find you.</p>
+                    <button className="primary-button" onClick={()=>goTo('Post')}>Post the first listing</button>
+                    <button className="secondary-button" onClick={()=>goTo('Business')}>Open a shop or workplace</button>
+                  </>}
                 </div>
               )}
             </section>
             {page === "Home" && !search.trim() && <TrustStrip onNavigate={goTo}/>}
-            {page!=='Categories'&&filteredProducts.length>feedLimit&&<div className="listing-actions"><button className="secondary-button" onClick={()=>page==='Home'?goTo('Explore',{preserveSearch:true}):setFeedWindow({key:feedKey,limit:feedLimit+24})}>{page==='Home'?'Explore more products':'Show more matching products'}</button></div>}
+            {filteredProducts.length>feedLimit&&<div className="listing-actions"><button className="secondary-button" onClick={()=>page==='Home'?goTo('Explore',{preserveSearch:true}):setFeedWindow({key:feedKey,limit:feedLimit+24})}>{page==='Home'?'Explore more products':'Show more matching products'}</button></div>}
           </>
         )}
         </Suspense>
       </main>
 
-      <footer className="footer">
-        <div className="footer-brand">
-          <Brand />
+      <footer className="footer site-footer">
+        <div className="footer-top">
+          <div className="footer-brand">
+            <Brand />
+            <p>Bringing Zambia's buyers and sellers closer.</p>
+          </div>
+          <nav className="footer-column" aria-label="Marketplace">
+            <h2>Marketplace</h2>
+            {['Explore','Food','Property','Jobs','Events','Services'].map(name =>
+              <button key={name} type="button" className="footer-link" onClick={()=>goTo(name)}>{name}</button>)}
+          </nav>
+          <nav className="footer-column" aria-label="For businesses">
+            <h2>For businesses</h2>
+            {['Shops','Business','Advertise'].map(name =>
+              <button key={name} type="button" className="footer-link" onClick={()=>goTo(name)}>{name==='Business'?'Your business':name}</button>)}
+          </nav>
+          <nav className="footer-column" aria-label="Trust and help">
+            <h2>Trust and help</h2>
+            {['Safety','Directory'].map(name =>
+              <button key={name} type="button" className="footer-link" onClick={()=>goTo(name)}>{name==='Directory'?'All services':name}</button>)}
+          </nav>
         </div>
-        <p>Bringing Zambia's buyers and sellers closer.</p>
-        <span>© {now.getFullYear()} ZamNexus</span>
+        <div className="footer-bottom">
+          <span>© {now.getFullYear()} ZamNexus</span>
+          <span>Shop Local, Sell Easy.</span>
+        </div>
       </footer>
       {compareIds.length>0&&page!=='Compare'&&<aside className="comparison-tray" aria-label="Selected products to compare"><span>{comparisonProducts.length} of 3 selected</span><button className="primary-button" onClick={()=>goTo('Compare')}>Compare products</button><button className="text-button" onClick={()=>setCompareIds([])}>Clear</button></aside>}
+
+      <MessageToast user={user} rows={unreadMessages.rows} loaded={unreadMessages.loaded} page={page} onOpen={openConversation} />
 
       <nav className="bottom-nav" aria-label="Main navigation">
         {[
           ["Home", "home"],
           ["Explore", "search"],
           ["Messages", "message"],
-          ["My Activity", "grid"],
+          ["More", "grid"],
           ["Account", "user"],
         ].map(([name, icon]) => (
           <button
@@ -901,7 +1026,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
           >
             <span><Icon name={icon} size={22}/></span>
             <small>{name==='Account'&&!user?'Sign In':name}</small>
-            {name==='Messages'&&unreadMessages>0&&<span className="nav-badge">{unreadMessages>99?'99+':unreadMessages}</span>}
+            {name==='Messages'&&unreadCount>0&&<span className="nav-badge">{unreadCount>99?'99+':unreadCount}</span>}
           </button>
         ))}
       </nav>

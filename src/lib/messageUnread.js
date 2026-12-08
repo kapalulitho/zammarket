@@ -26,3 +26,18 @@ export function unreadByConversation(rows,userId,reads){
   }
   return counts;
 }
+// The unread rows themselves, used by the badge. With migration 043 the server
+// receipt is authoritative; without it the device-local cutoff is used. Either
+// way the signed-in person's own messages never count as unread for them.
+export function unreadMessageRows(rows,userId,receipts=false,reads=loadReads()){
+  const list=Array.isArray(rows)?rows:[];
+  if(receipts)return list.filter(row=>row.sender_id!==userId&&!row.read_at);
+  return list.filter(row=>{
+    if(row.sender_id===userId)return false;
+    const cutoff=reads[row.conversation_id];
+    if(!cutoff)return true;
+    const at=new Date(row.created_at).getTime();
+    const since=new Date(cutoff).getTime();
+    return Number.isFinite(at)&&(!Number.isFinite(since)||at>since);
+  });
+}

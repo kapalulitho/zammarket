@@ -2,3 +2,10 @@
 #root { min-height: 100svh; }
 :root { color-scheme: light; }
 [hidden] { display: none !important; }
+
+/* Ordinary app screens allow panning but not pinch or double-tap zoom. The
+   full-screen image viewer is rendered in a portal outside #root, so pinch
+   and double-tap still work there for inspecting photos. */
+#root { touch-action: pan-x pan-y; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.image-lightbox, .lightbox-stage { touch-action: auto; }

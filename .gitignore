@@ -28,6 +28,9 @@ dist-ssr
 
 # Local database exports; do not publish backups
 backups/
+*.db
+*.sqlite
+*.sqlite3
 
 # wrangler files
 .wrangler

@@ -1,28 +1,75 @@
-import {useEffect,useState} from 'react';
-import {supabase} from '../supabase';
-import {loadReads,unreadByConversation} from './messageUnread';
-// Live unread-message count for the Messages badge. Row-level security limits
-// the query to the signed-in user's own conversations, for personal and
-// business accounts alike.
-export default function useUnreadMessages(user,ready){
-  const [count,setCount]=useState(0);
-  useEffect(()=>{
-    if(!user||!ready)return;
-    let active=true;
-    async function poll(){
-      if(document.hidden)return;
-      try{
-        const {data}=await supabase.from('messages')
-          .select('id,conversation_id,sender_id,created_at')
-          .order('created_at',{ascending:false}).limit(300);
-        if(!active)return;
-        const counts=unreadByConversation(data??[],user.id,loadReads());
-        setCount(Object.values(counts).reduce((sum,value)=>sum+value,0));
-      }catch{/* keep the last known count */}
+import { useEffect, useState } from 'react';
+import { supabase } from '../supabase';
+import { countByConversation, probeReadReceipts, unreadMessages } from './messageReceipts';
+
+const EMPTY = { count: 0, byConversation: {}, rows: [], loaded: false };
+
+// Live unread-message state for the Messages badge and the new-message alert.
+// Row-level security limits the query to the signed-in person's conversations.
+// When migration 043 is not applied yet, the local read marker keeps working.
+export default function useUnreadMessages(user, ready) {
+  const [state, setState] = useState(EMPTY);
+
+  useEffect(() => {
+    if (!user?.id || !ready) {
+      setState(EMPTY);
+      return;
     }
+    let active = true;
+    // A poll that started before a thread was read must not put its rows back
+    // when it finally resolves. Every read event advances this generation.
+    let generation = 0;
+
+    async function poll() {
+      if (document.hidden) return;
+      const startedAt = generation;
+      try {
+        const receipts = await probeReadReceipts();
+        const { data, error } = await supabase
+          .from('messages')
+          .select(receipts ? 'id,conversation_id,sender_id,created_at,read_at' : 'id,conversation_id,sender_id,created_at')
+          .order('created_at', { ascending: false })
+          .limit(1000);
+        if (!active || error || startedAt !== generation) return;
+        const rows = unreadMessages(data ?? [], user.id, receipts);
+        setState({ count: rows.length, byConversation: countByConversation(rows), rows, loaded: true });
+      } catch {
+        /* keep the last known state */
+      }
+    }
+
+    // A thread has just been opened or marked read: remove its rows immediately
+    // so the badge and the list clear without waiting for the next poll.
+    const onRead = event => {
+      const conversationId = event?.detail?.conversationId;
+      generation += 1;
+      if (conversationId) {
+        setState(current => {
+          if (!current.loaded) return current;
+          const rows = current.rows.filter(row => row.conversation_id !== conversationId);
+          if (rows.length === current.rows.length) return current;
+          return { count: rows.length, byConversation: countByConversation(rows), rows, loaded: true };
+        });
+      }
+      poll();
+    };
+    const onVisible = () => {
+      if (!document.hidden) poll();
+    };
+
     poll();
-    const timer=setInterval(poll,5000);
-    return()=>{active=false;clearInterval(timer);};
-  },[user,ready]);
-  return count;
+    const timer = setInterval(poll, 5000);
+    window.addEventListener('zammarket-messages-read', onRead);
+    window.addEventListener('zammarket-message-mutes', poll);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener('zammarket-messages-read', onRead);
+      window.removeEventListener('zammarket-message-mutes', poll);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [user?.id, ready]);
+
+  return state;
 }

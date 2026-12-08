@@ -1,4 +1,4 @@
-/* ZamMarket: a local discovery identity. No remote font or animation dependency. */
+/* ZamNexus: a local discovery identity. No remote font or animation dependency. */
 .guest-browse-note{font-size:12px;line-height:1.6;padding:12px 0;color:#6b7482;border-bottom:1px solid #e4e7ec}.guest-browse-note .text-button{font-size:inherit}.browse-link{cursor:pointer}
 .listings-heading h1{font-size:29px;letter-spacing:-1px;margin:0;font-weight:720}
 :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#202b3c;background:#f3f5f8;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;--blue:var(--navy);--dark-blue:var(--navy);--light-blue:#f3f5f8;--muted:#6b7482;--border:#e4e7ec;--ink:#202b3c;--shadow:0 12px 40px #1b448409}
@@ -29,7 +29,7 @@
 .detail-info .availability-badge{font-size:13px;font-weight:750;padding:7px 10px}.detail-info .detail-status-note{font-weight:650;color:#745368}.password-settings{padding:20px 0;border-top:1px solid var(--border);margin:22px 0}.password-settings summary{cursor:pointer;color:var(--navy);font-size:13px}
 
 /* =====================================
-   ZAMMARKET HOMEPAGE REFINEMENT
+   ZAMNEXUS HOMEPAGE REFINEMENT
    Additive overrides; preserves existing page and component styles.
 ===================================== */
 :root {
@@ -95,3 +95,110 @@
 .destination-grid-compact .destination {
   min-width: 0;
 }
+
+/* Coordination spine: account restriction and verification state */
+.account-state-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  border: 1px solid #efb9b9;
+  border-radius: 14px;
+  background: #fff5f5;
+  color: #7a1f1f;
+}
+.account-state-banner strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.account-state-banner p {
+  margin: 3px 0;
+}
+.account-state-banner .secondary-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.verification-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 6px 0 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #eef7f0;
+  color: #1f6b3a;
+  font-size: 13px;
+  font-weight: 600;
+}
+.verification-chip small {
+  font-weight: 500;
+  opacity: .8;
+}
+.verification-chip.pending {
+  background: #fff7e6;
+  color: #8a5a00;
+}
+.verification-chip.rejected {
+  background: #fdeeee;
+  color: #8a1f1f;
+}
+.verification-chip.unverified {
+  background: #f1f3f6;
+  color: #4a5568;
+}
+@media (max-width: 640px) {
+  .account-state-banner {
+    flex-direction: column;
+  }
+}
+.support-centre{margin-top:34px;padding-top:26px;border-top:1px solid var(--border)}.support-centre h2{font-size:24px;letter-spacing:-.6px}.support-centre h3{font-size:17px;margin-top:22px}.support-thread{margin-top:22px;padding:20px;background:#f3f5f8;border:1px solid #e4e7ec;border-radius:15px}.support-event{background:white;border:1px solid #e4e7ec;border-radius:11px;padding:13px;margin:10px 0}.support-event.mine{background:#eef3fb}.support-event p{margin:0 0 7px;font-size:12px;color:var(--navy)}.support-event small{font-size:10px;color:#6b7482}.support-thread .module-form{background:white;margin-top:18px}
+
+/* Guest landing: sections under the hero so the first screen reads like a real marketplace. */
+.welcome-market,.welcome-steps,.welcome-trust{margin:54px 0}
+.welcome-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.welcome-tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:18px;border:1px solid #e4e7ec;border-radius:16px;background:#fff;text-align:left;min-width:0;cursor:pointer;transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.welcome-tile:hover{border-color:#c9a227;transform:translateY(-1px);box-shadow:0 6px 18px rgba(16,38,73,.06)}
+.welcome-tile-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#f7f1e2;color:#8a6a12;margin-bottom:4px}
+.welcome-tile strong{font-size:15px;color:#102649}
+.welcome-tile small{color:#6b7482;font-size:12.5px;line-height:1.45}
+.welcome-steps ol{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:none}
+.welcome-steps li{display:flex;gap:14px;align-items:flex-start;padding:20px;border:1px solid #e4e7ec;border-radius:16px;background:#fff;min-width:0}
+.welcome-steps li>span{flex:0 0 34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#102649;color:#fff;font-weight:600;font-size:14px}
+.welcome-steps h3{font-size:16px;margin:0 0 6px;color:#102649}
+.welcome-steps p{margin:0;color:#6b7482;font-size:13px;line-height:1.6}
+.welcome-trust-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:20px}
+.welcome-trust-grid article{padding:20px;border:1px solid #e4e7ec;border-radius:16px;background:#fff;min-width:0}
+.welcome-trust-grid article svg{color:#8a6a12;margin-bottom:10px}
+.welcome-trust-grid h3{font-size:15px;margin:0 0 6px;color:#102649}
+.welcome-trust-grid p{margin:0;color:#6b7482;font-size:12.5px;line-height:1.55}
+.guest-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;width:min(1240px,90%);margin:0 auto}
+.guest-footer-links{display:flex;gap:18px}
+.guest-footer-links button{background:none;border:0;padding:0;color:#6b7482;font-size:11.5px;cursor:pointer}
+.guest-footer-links button:hover{color:#8a6a12;text-decoration:underline}
+.guest-footer-meta{display:flex;gap:18px;color:#6b7482;font-size:11.5px}
+@media(max-width:960px){.welcome-tiles,.welcome-trust-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.welcome-steps ol{grid-template-columns:1fr}}
+@media(max-width:600px){.welcome-market,.welcome-steps,.welcome-trust{margin:36px 0}.welcome-tile,.welcome-steps li,.welcome-trust-grid article{padding:14px}.guest-footer{flex-direction:column;align-items:flex-start;gap:10px}}
+
+/* Advertising page: informational cards should not look like buttons. */
+.advertise-page .hub-card-static{cursor:default;box-shadow:none;align-items:flex-start}
+.advertise-page .hub-card-static:hover{border-color:var(--border,#e4e7ec)}
+.advertise-page .hub-card-static .hub-text small{font-size:13px;line-height:1.5}
+
+/* Site footer: a complete map of the marketplace rather than a bare signature. */
+.site-footer{display:block;margin-top:64px;padding:0 0 28px;background:transparent;border-top:1px solid #e4e7ec}
+.footer-top{display:grid;grid-template-columns:1.6fr repeat(3,minmax(0,1fr));gap:28px;width:min(1240px,90%);margin:0 auto;padding:36px 0 26px}
+.footer-top .footer-brand{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.footer-top .footer-brand p{margin:0;color:#6b7482;font-size:12.5px;line-height:1.55;max-width:260px}
+.footer-column{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.footer-column h2{margin:0 0 4px;color:#102649;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.footer-link{background:none;border:0;padding:0;color:#6b7482;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.footer-link:hover,.footer-link:focus-visible{color:#8a6a12;text-decoration:underline;outline:none}
+.footer-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;width:min(1240px,90%);margin:0 auto;padding-top:16px;border-top:1px solid #eef0f3;color:#6b7482;font-size:11.5px}
+:root[data-theme='dark'] .site-footer{border-color:var(--border)}
+@media(max-width:900px){.footer-top{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.site-footer{margin-top:44px}.footer-top{grid-template-columns:1fr;gap:20px;padding:28px 0 20px}.footer-bottom{align-items:flex-start}}

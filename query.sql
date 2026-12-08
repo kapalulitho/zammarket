@@ -1,0 +1,1 @@
+SELECT id, email, name, role, "createdAt" FROM "User";
