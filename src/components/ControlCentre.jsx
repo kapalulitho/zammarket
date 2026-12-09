@@ -29,7 +29,7 @@ import {SettingsSection, AuditSection} from './control/SystemSections';
 function ControlBrand() {
   return (
     <div className="control-brand">
-      <span className="control-mark" aria-hidden="true">ZN</span>
+      <img className="control-mark" src="/brand-mark.svg?v=2" width="38" height="38" alt="" />
       <div>
         <strong>ZamNexus</strong>
         <span>Control Centre</span>
