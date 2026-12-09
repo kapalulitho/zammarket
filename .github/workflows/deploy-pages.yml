@@ -1,0 +1,57 @@
+
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the production site
+        run: npm run build
+
+      - name: Remove Worker-only build metadata
+        run: rm -f dist/wrangler.json dist/.assetsignore
+
+      - name: Check the Cloudflare token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Add a Cloudflare API token with Pages:Edit as the CLOUDFLARE_API_TOKEN repository secret."
+            exit 1
+          fi
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: a16142f4a6bde41ab8efcc7f8daf8e51
+        run: >-
+          npx wrangler@4 pages deploy dist
+          --project-name zammarket
+          --branch main
+          --commit-hash "$GITHUB_SHA"
+          --commit-message "Deploy $GITHUB_SHA"
