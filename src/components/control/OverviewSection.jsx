@@ -1,5 +1,6 @@
 import {Badge, ErrorState, Loading, Notice, Panel, SectionHeader} from './ControlUi';
 import {formatMinor} from '../../lib/adminApi';
+import {UNAVAILABLE_FEATURES} from '../../lib/controlCentre';
 import {useAdminSection} from '../../lib/useAdminData';
 
 const CARDS = [
@@ -8,8 +9,6 @@ const CARDS = [
   ['open_reports', 'Open reports'],
   ['open_tickets', 'Open tickets'],
   ['pending_verifications', 'Pending businesses'],
-  ['pending_promotions', 'Pending promotions'],
-  ['pending_subscriptions', 'Pending subscriptions'],
   ['active_restrictions', 'Active restrictions'],
 ];
 
@@ -25,7 +24,6 @@ export default function OverviewSection({onNavigate, capabilities}) {
     ['businesses', 'Verify businesses', 'businesses.read'],
     ['reports', 'Reports queue', 'reports.read'],
     ['support', 'Support inbox', 'support.read'],
-    ['promotions', 'Promotion requests', 'promotions.read'],
     ['finance', 'Finance ledger', 'finance.read'],
   ].filter(([, , capability]) => capabilities.includes(capability));
 
@@ -33,8 +31,6 @@ export default function OverviewSection({onNavigate, capabilities}) {
     ['open_reports', 'reports', 'open reports'],
     ['open_tickets', 'support', 'open support requests'],
     ['pending_verifications', 'businesses', 'businesses awaiting verification'],
-    ['pending_subscriptions', 'subscriptions', 'subscription requests'],
-    ['pending_promotions', 'promotions', 'promotion requests'],
   ].map(([key, target, label]) => ({ count: Number(data[key]) || 0, target, label }))
     .filter(row => row.count > 0);
 
@@ -46,6 +42,12 @@ export default function OverviewSection({onNavigate, capabilities}) {
       >
         <button type="button" className="cc-secondary" onClick={section.reload}>Refresh</button>
       </SectionHeader>
+
+      <Notice tone="info">
+        <strong>Not yet available:</strong>{' '}
+        {UNAVAILABLE_FEATURES.map(feature => feature.label).join(', ')}. These sections are hidden until their
+        backend is implemented.
+      </Notice>
 
       {data.enforcement_enabled === false && (
         <Notice tone="info">

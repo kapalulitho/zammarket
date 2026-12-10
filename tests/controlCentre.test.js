@@ -5,6 +5,7 @@ import {
   CONTROL_CAPABILITIES,
   CONTROL_SECTIONS,
   ROLE_LABELS,
+  UNAVAILABLE_FEATURES,
   controlAccess,
   controlCentreBypassesProfile,
   controlErrorMessage,
@@ -60,6 +61,26 @@ test('controlAccess never authorises an unknown role or missing overview capabil
   assert.equal(controlAccess(member({ capabilities: 'overview.read' })).phase, 'not_authorized');
 });
 
+test('strict owner-only access rejects every non-owner role, even with full capabilities', () => {
+  for (const role of ['administrator', 'moderator', 'support', 'finance']) {
+    const result = controlAccess(member({ role, capabilities: CONTROL_CAPABILITIES }));
+    assert.equal(result.phase, 'not_authorized', `${role} must not enter`);
+  }
+  // A non-owner without MFA is still simply denied; do not invite them to enrol.
+  assert.equal(
+    controlAccess(member({ role: 'administrator', mfa_satisfied: false, authorized: false })).phase,
+    'not_authorized',
+  );
+
+  const ownerWithoutMfa = controlAccess(member({ mfa_satisfied: false, authorized: false }));
+  assert.equal(ownerWithoutMfa.phase, 'mfa_required');
+  assert.equal(ownerWithoutMfa.role, 'owner');
+
+  const owner = controlAccess(member({ capabilities: CONTROL_CAPABILITIES }));
+  assert.equal(owner.phase, 'authorized');
+  assert.equal(owner.role, 'owner');
+});
+
 test('controlAccess returns only known, de-duplicated capabilities', () => {
   const result = controlAccess(member({
     capabilities: ['overview.read', 'overview.read', 'listings.moderate', 'not.real', 7, null],
@@ -82,7 +103,7 @@ test('visibleSections hides groups the role cannot read', () => {
   const owner = normaliseCapabilities(CONTROL_CAPABILITIES);
   const ownerGroups = visibleSections(owner);
   assert.equal(ownerGroups.length, CONTROL_SECTIONS.length);
-  assert.equal(ownerGroups.flatMap(group => group.items).length, 13);
+  assert.equal(ownerGroups.flatMap(group => group.items).length, 11);
 
   const support = visibleSections([
     'overview.read', 'users.read', 'businesses.read', 'listings.read',
@@ -110,8 +131,8 @@ test('visibleSections hides groups the role cannot read', () => {
   ]);
   const financeIds = finance.flatMap(group => group.items.map(item => item.id));
   assert.equal(financeIds.includes('finance'), true);
-  assert.equal(financeIds.includes('promotions'), true);
-  assert.equal(financeIds.includes('subscriptions'), true);
+  assert.equal(financeIds.includes('promotions'), false);
+  assert.equal(financeIds.includes('subscriptions'), false);
   assert.equal(financeIds.includes('staff'), false);
   assert.equal(financeIds.includes('audit'), false);
 
@@ -122,8 +143,7 @@ test('every Control Centre section is implemented in the staging operations laye
   const items = CONTROL_SECTIONS.flatMap(group => group.items);
   assert.deepEqual(items.map(item => item.id), [
     'overview', 'users', 'businesses', 'staff', 'listings', 'categories',
-    'reports', 'support', 'promotions', 'finance', 'subscriptions',
-    'settings', 'audit',
+    'reports', 'support', 'finance', 'settings', 'audit',
   ]);
   for (const item of items) {
     assert.equal(isSectionImplemented(item), true, `${item.id} should be implemented`);
@@ -131,6 +151,17 @@ test('every Control Centre section is implemented in the staging operations laye
   assert.equal(phaseLabel(1), 'Phase 1');
   assert.equal(phaseLabel(6), 'Phase 6');
   assert.equal(phaseLabel('x'), 'Planned');
+});
+
+test('promotions, subscriptions and analytics stay hidden until implemented', () => {
+  const ids = CONTROL_SECTIONS.flatMap(group => group.items.map(item => item.id));
+  for (const feature of UNAVAILABLE_FEATURES) {
+    assert.equal(ids.includes(feature.id), false, `${feature.id} must stay out of the sidebar`);
+  }
+  assert.deepEqual(
+    UNAVAILABLE_FEATURES.map(feature => feature.id),
+    ['promotions', 'subscriptions', 'analytics'],
+  );
 });
 
 test('contact details are hidden unless a capability allows them', () => {
@@ -142,6 +173,8 @@ test('contact details are hidden unless a capability allows them', () => {
 
 test('control paths and server errors are handled without leaking internals', () => {
   assert.equal(pageFromPath('/control'), 'Control Centre');
+  assert.equal(pageFromPath('/admin'), 'Control Centre');
+  assert.equal(pageFromPath('/admin-review'), 'Control Centre');
   assert.equal(publicPath('/control'), false);
   assert.equal(isControlPath('/control'), true);
   assert.equal(isControlPath('/control/users'), true);

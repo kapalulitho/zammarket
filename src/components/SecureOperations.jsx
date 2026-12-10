@@ -355,6 +355,6 @@ function Moderation({cap,onNavigate}){
   <h2>Server-enforced moderation</h2>
   <p>Suspensions and content restrictions are decided through MFA-protected review. This page does not grant administration or remove content from the browser.</p>
   <p className="setup-notice">Moderation enforcement is {cap.moderation?'on in staging':'off'}. Nothing changes outside staging.</p>
-  <button onClick={()=>onNavigate('Admin Review')}>Open authorised review workspace</button>
+  <button onClick={()=>onNavigate('Control Centre')}>Open the Control Centre</button>
  </div>;
 }

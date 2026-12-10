@@ -422,7 +422,11 @@ export function StaffSection({capabilities, sessionRole}) {
       <SectionHeader title="Staff & roles" description="Memberships are server-side. Owner transfer uses the separate typed, MFA-protected action and is not available here.">
         {canManage && <button type="button" className="cc-primary" onClick={() => { action.clear(); setDialog({mode: 'grant'}); }}>Grant staff access</button>}
       </SectionHeader>
-      {!isOwner && <Notice tone="info">Only the owner can transfer ownership. Administrators manage the other four roles.</Notice>}
+      <Notice tone="info">
+        {isOwner
+          ? 'Staff roles are retained for future use. Only the owner can access the Control Centre; a staff role does not grant entry.'
+          : 'Only the owner can access the Control Centre.'}
+      </Notice>
       {action.notice && <Notice tone="ok" onDismiss={action.clear}>{action.notice}</Notice>}
       {action.error && <Notice tone="danger" onDismiss={action.clear}>{action.error}</Notice>}
       <Panel>

@@ -23,7 +23,7 @@ import OverviewSection from './control/OverviewSection';
 import {UsersSection, BusinessesSection, StaffSection} from './control/PeopleSections';
 import {ListingsSection, CategoriesSection, ReportsSection} from './control/MarketplaceSections';
 import SupportSection from './control/SupportSection';
-import {PromotionsSection, FinanceSection, SubscriptionsSection} from './control/GrowthSections';
+import {FinanceSection} from './control/GrowthSections';
 import {SettingsSection, AuditSection} from './control/SystemSections';
 
 function ControlBrand() {
@@ -190,12 +190,8 @@ function SectionRouter({active, access, flags, onNavigate}) {
       return <ReportsSection capabilities={capabilities} />;
     case 'support':
       return <SupportSection capabilities={capabilities} supportEnabled={flags?.support_enabled !== false} />;
-    case 'promotions':
-      return <PromotionsSection capabilities={capabilities} promotionsEnabled={flags?.promotions_enabled !== false} />;
     case 'finance':
       return <FinanceSection capabilities={capabilities} financeEnabled={flags?.finance_enabled === true} />;
-    case 'subscriptions':
-      return <SubscriptionsSection capabilities={capabilities} financeEnabled={flags?.finance_enabled === true} />;
     case 'settings':
       return <SettingsSection capabilities={capabilities} sessionRole={role} />;
     case 'audit':

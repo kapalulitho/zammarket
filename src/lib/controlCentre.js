@@ -93,9 +93,7 @@ export const CONTROL_SECTIONS = Object.freeze([
   {
     group: 'Growth',
     items: [
-      { id: 'promotions', label: 'Advertising & promotions', capability: 'promotions.read', phase: 5, implemented: true },
       { id: 'finance', label: 'Finance ledger', capability: 'finance.read', phase: 5, implemented: true },
-      { id: 'subscriptions', label: 'Subscriptions', capability: 'finance.read', phase: 5, implemented: true },
     ],
   },
   {
@@ -105,6 +103,15 @@ export const CONTROL_SECTIONS = Object.freeze([
       { id: 'audit', label: 'Security & audit', capability: 'audit.read', phase: 2, implemented: true },
     ],
   },
+]);
+
+// Sections that are deliberately not routed yet. They stay out of the sidebar
+// until their backend exists, and the Overview names them so nobody mistakes an
+// empty table for a working queue.
+export const UNAVAILABLE_FEATURES = Object.freeze([
+  { id: 'promotions', label: 'Advertising & promotions' },
+  { id: 'subscriptions', label: 'Subscriptions' },
+  { id: 'analytics', label: 'Analytics' },
 ]);
 
 export function isControlPath(path) {
@@ -136,14 +143,18 @@ export function controlAccess(payload) {
   const role = ADMIN_ROLES.includes(payload.role) ? payload.role : null;
   const roleLabel = role ? ROLE_LABELS[role] : 'Staff';
 
+  // Strict owner-only access. Staff roles stay in the database for future use,
+  // but no other role may open the Control Centre, even if the server sends
+  // capabilities for it.
+  if (role !== 'owner') {
+    return { phase: 'not_authorized', role, roleLabel };
+  }
+
   if (payload.mfa_satisfied !== true) {
     return { phase: 'mfa_required', role, roleLabel, mfaRequired: payload.mfa_required !== false };
   }
   if (payload.authorized !== true) {
     return { phase: 'not_authorized', role, roleLabel };
-  }
-  if (!role) {
-    return { phase: 'not_authorized', role: null, roleLabel: 'Staff' };
   }
 
   const capabilities = normaliseCapabilities(payload.capabilities);

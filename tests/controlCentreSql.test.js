@@ -219,3 +219,22 @@ test('the Phase 2 verification script is read-only and checks the security surfa
   assert.match(sql, /moderation_hidden\(text\)/);
 });
 
+test('the owner-only hardening keeps staff tables but gates every admin RPC on the owner', async () => {
+  const sql = await read('supabase/staging/058_control_centre_owner_only_STAGING_ONLY.sql');
+  assert.match(sql, /STAGING ONLY/);
+  assert.match(sql, /zammarket\.admin_owner_only_approved/);
+  assert.match(sql, /current_user IN \('anon', 'authenticated'\)/);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.admin_has/);
+  assert.match(sql, /m\.role = 'owner'/);
+  assert.match(sql, /member_record\.role = 'owner'/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.admin_has/);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.admin_access_state\(\) TO authenticated/);
+  assert.doesNotMatch(sql, /DROP TABLE|ALTER TABLE public\.marketplace_admin_memberships/);
+  assert.doesNotMatch(sql, /GRANT EXECUTE[^;]*TO (anon|public|service_role)/i);
+
+  const verify = await read('supabase/staging/058_control_centre_owner_only_VERIFY_READ_ONLY.sql');
+  assert.match(verify, /READ ONLY/);
+  assert.doesNotMatch(verify, /^\s*(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE)\s/im);
+  assert.match(verify, /m\.role = 'owner'/);
+});
+
