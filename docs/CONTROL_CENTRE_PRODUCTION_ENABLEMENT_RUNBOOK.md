@@ -1,9 +1,10 @@
 # Control Centre - production enablement runbook
 
 Status: **prepared, not executed**. The production database has not been changed.
-Live Pages is deployment `e103d14a` (source `77e863a`, GitHub `main`). The Control
-Centre is still gated to staging at runtime and the owner-only hardening is staged
-on branch `control-owner-only`, not merged or deployed.
+Live Pages is deployment `fa65129c` (source `77e863a`, GitHub `main`), uploaded by
+the repaired GitHub Actions workflow. The Control Centre is still gated to staging
+at runtime and the owner-only hardening is staged on branch `control-owner-only`,
+not merged or deployed.
 
 > **Owner-only decision (10 December 2026).** The Control Centre is for the
 > designated owner account only, at MFA/AAL2. Staff roles and their tables remain
@@ -27,7 +28,7 @@ Verified on 9-10 December 2026 against production project
 
 | Area | State |
 | --- | --- |
-| Public Pages site | Live, deployment `e103d14a`, source `77e863a` |
+| Public Pages site | Live, deployment `fa65129c`, source `77e863a`, deployed by GitHub Actions |
 | Public app data | `listings` readable (HTTP 200) |
 | Profiles | `marketplace_profiles` exists, RLS-protected (HTTP 401 to anon) |
 | Messaging | `conversations` and `messages` exist, RLS-protected (HTTP 401) |
@@ -314,13 +315,12 @@ No production SQL runs until every line is confirmed.
   paste the token into chat. Local proof is done: `npm run test:bundles` applies
   047-050 plus the owner bootstrap and 058 in PGlite and asserts owner-only
   behaviour, but staging still needs the real application and runtime checks.
-- **GitHub Actions Pages deploy is blocked by an invalid repository secret.**
-  Run `48517885284` (source `77e863a`) built and cleaned correctly, then failed at
-  `wrangler pages deploy` with `Authentication error [code: 10000]` /
-  `Invalid access token [code: 9109]`. Replace the `CLOUDFLARE_API_TOKEN`
-  repository secret with a token that has Pages:Edit (and the account ID
-  `a16142f4a6bde41ab8efcc7f8daf8e51`). The build-config bug itself is fixed by
-  `scripts/clean-pages-metadata.mjs` and the `postbuild` hook.
+- **GitHub Actions Pages deploy is fixed and verified.** The repaired workflow
+  (`scripts/clean-pages-metadata.mjs` + `postbuild`) and the replaced
+  `CLOUDFLARE_API_TOKEN` secret now succeed end to end: run `48517885284`
+  (attempt 2, source `77e863a`) passed every step and produced deployment
+  `fa65129c`. Keep the token scoped to Pages:Edit for account
+  `a16142f4a6bde41ab8efcc7f8daf8e51`.
 - **Production Supabase access is not configured** in this environment, so no
   production SQL can be executed from here. Production remains unchanged.
 - The workflow file is unchanged upstream; the local credential lacks `workflow`
