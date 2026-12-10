@@ -148,11 +148,16 @@ export default function Messages({
     const ids = [...new Set(conversations.map(item => item.seller_id === user.id ? item.buyer_id : item.seller_id).filter(Boolean))];
     if (!ids.length) { setProfiles({}); return; }
     let active = true;
-    // Public identities come from the consent-filtered RPC: the profiles table
-    // itself is only readable by its owner.
-    loadPublicProfiles(ids)
-      .then(next => { if (active) setProfiles(next); })
-      .catch(() => { if (active) setProfiles({}); });
+    Promise.all(ids.map(async id => {
+      const { data, error } = await supabase.rpc('public_seller_profile', { p_user_id: id });
+      if (error) throw error;
+      return data;
+    })).then(rows => {
+      if (!active) return;
+      const next = {};
+      for (const row of rows.filter(Boolean)) next[row.id] = row;
+      setProfiles(next);
+    }).catch(() => { if (active) setProfiles({}); });
     return () => { active = false; };
   }, [user, ready, otherKey]);
 
@@ -219,13 +224,8 @@ export default function Messages({
     setContact(null);
     if (!otherId || !user || !ready) return;
     let active = true;
-    loadPublicProfiles([otherId])
-      .then(rows => {
-        if (!active) return;
-        const shared = rows[String(otherId)]?.whatsapp;
-        setContact(shared ? { whatsapp: shared } : null);
-      })
-      .catch(() => { if (active) setContact(null); });
+    supabase.rpc('public_seller_profile', { p_user_id: otherId })
+      .then(({ data, error }) => { if (active && !error) setContact(data); });
     return () => { active = false; };
   }, [otherId, user, ready]);
 

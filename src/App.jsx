@@ -170,11 +170,12 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
       })
       .catch(() => { if (active) setSellerContact(null); });
     return () => { active = false; };
-  }, [selectedProduct?.id, user]);
+  }, [selectedProduct?.id, user?.id]);
   const linkedProductId=useProductLink();
   const [productLinkError,setProductLinkError]=useState('');
   const [products, setProducts] = useState([]);
   const [likes, setLikes] = useState([]);
+  const [likeCounts, setLikeCounts] = useState({});
   const [likesLoading,setLikesLoading]=useState(!!user);
   const [likesError,setLikesError]=useState('');
   const [savingLike,setSavingLike]=useState(null);
@@ -310,8 +311,11 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
     finally {if(mounted.current)setLikesLoading(false);}
   }
   useEffect(()=>{
-    if(!user)return;
     let active=true;
+    setLikes([]);
+    setLikesLoading(!!user);
+    setLikesError('');
+    if(!user){setLikesLoading(false);return()=>{active=false;};}
     supabase.from('likes').select('listing_id, user_id').then(({data,error})=>{
       if(!active)return;
       if(error)throw error;
@@ -319,31 +323,26 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
     }).catch(()=>{if(active)setLikesError('Your saved products could not be loaded. Please retry.');})
       .finally(()=>{if(active)setLikesLoading(false);});
     return()=>{active=false;};
-  },[user]);
+  },[user?.id]);
   function retryLikes(){setLikesLoading(true);setLikesError('');return loadLikes();}
 
-  // After sign-in, pick up whatever the guest was trying to do. Saving is the
-  // one action that can be completed without another tap; everything else
-  // returns to the exact page and explains how to continue.
-  const [resumeNotice,setResumeNotice]=useState('');
+  async function fetchLikeCounts(ids) {
+    if(!featuresReady || !ids.length)return {};
+    const {data,error}=await supabase.rpc('public_listing_like_counts',{p_listing_ids:ids});
+    if(error)throw error;
+    return Object.fromEntries((data??[]).map(row=>[String(row.listing_id),Number(row.like_count)]));
+  }
   useEffect(()=>{
-    if(!user)return;
-    const intent=pendingAction();
-    if(!intent)return;
-    clearIntent();
-    if(intent.action==='save'&&intent.listingId){
-      supabase.from('likes').insert({listing_id:intent.listingId,user_id:user.id}).then(({error})=>{
-        if(!mounted.current)return;
-        if(!error||error.code==='23505'){setResumeNotice('Saved to your account. You can find it under Saved.');loadLikes();}
-        else setResumeNotice('You are signed in. Select Save on the listing to keep it.');
-      });
-      return;
-    }
-    setResumeNotice(intent.action==='publish'?'You are signed in. Finish your listing whenever you are ready.':'You are signed in — continue where you left off.');
-  },[user?.id]);
+    let active=true;
+    const ids=[...new Set([...products.map(item=>String(item.id)),...(selectedProduct?.id?[String(selectedProduct.id)]:[])])];
+    if(!featuresReady || !ids.length){setLikeCounts({});return()=>{active=false;};}
+    fetchLikeCounts(ids).then(counts=>{if(active)setLikeCounts(counts);})
+      .catch(()=>{if(active)setLikeCounts({});});
+    return()=>{active=false;};
+  },[products,selectedProduct?.id,featuresReady]);
 
   function likeCount(listingId) {
-    return likes.filter((l) => l.listing_id === listingId).length;
+    return likeCounts[String(listingId)] ?? 0;
   }
 
   const ownSavedIds=savedListingIds(likes,user?.id);
@@ -356,11 +355,8 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
     const wasSaved=isLiked(listingId);
     try {
     if (wasSaved) {
-      setLikes(
-        likes.filter(
-          (l) => !(l.listing_id === listingId && l.user_id === user.id)
-        )
-      );
+      setLikes(likes.filter((l) => !(String(l.listing_id) === String(listingId) && l.user_id === user.id)));
+      setLikeCounts(current => ({...current,[String(listingId)]:Math.max(0,likeCount(listingId)-1)}));
       const { error } = await supabase
         .from("likes")
         .delete()
@@ -369,13 +365,19 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
       if (error) throw error;
     } else {
       setLikes([...likes, { listing_id: listingId, user_id: user.id }]);
+      setLikeCounts(current => ({...current,[String(listingId)]:likeCount(listingId)+1}));
       const { error } = await supabase
         .from("likes")
         .insert({ listing_id: listingId, user_id: user.id });
       if (error) throw error;
     }
     } catch {
-      if(mounted.current){setActionError('This save could not be confirmed. Please refresh your saved products before retrying.');await loadLikes();}
+      if(mounted.current){
+        setActionError('This save could not be confirmed. Please refresh your saved products before retrying.');
+        await loadLikes();
+        const ids=[...new Set([...products.map(item=>String(item.id)),String(listingId)])];
+        try{setLikeCounts(await fetchLikeCounts(ids));}catch{/* Keep counts unavailable until the aggregate endpoint responds. */}
+      }
     } finally {likeBusy.current=false;if(mounted.current)setSavingLike(null);}
   }
 
