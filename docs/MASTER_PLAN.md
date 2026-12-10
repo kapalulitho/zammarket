@@ -10,6 +10,19 @@ Stage 3 implementation includes provider/organiser profile navigation and public
 service portfolios linked to the existing seller profile/catalogue. The new
 module media and publishing backends remain pending, not operational by default.
 
+The private Control Centre is now implemented locally across all phases: `/control`
+has its own protected shell, mandatory TOTP/`aal2` gate, role-aware capabilities,
+append-only audit log, owner/last-owner guards, and a self-contained staging
+operations layer (`048`–`051`) covering overview, users, businesses, listings,
+categories, reports, support, promotions, finance, subscriptions, staff, settings
+and audit. See `docs/CONTROL_CENTRE_PLAN.md` and
+`docs/CONTROL_CENTRE_PHASE1_STAGING_RUNBOOK.md`. All Control Centre SQL is
+**staging only** and has not been executed. The active staging project is
+**ZamMarket Staging** (`smikvwjgvuyiyxemsgzz`); it is reachable but empty, so the
+base chain (000/009/010/012/022/023) must be applied before 047–051. No production
+administration is enabled. Enforcement and finance default off. Migration 043 remains
+separate and outside this work.
+
 ## Delivery sequence
 
 1. Foundation: preserve auth, profiles, products, availability, private product chat, saved items and owner management. Maintain mobile/light/dark accessibility and on-demand chunks.

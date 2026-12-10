@@ -1,3 +1,61 @@
 import {useEffect,useState} from 'react';
 import {supabase,backendMode} from '../supabase';
-export default function ReportOperations({user,drafts,onStored}){const [rows,setRows]=useState(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0),[selected,setSelected]=useState('');useEffect(()=>{let active=true;if(backendMode!=='staging'||!user?.id)return;supabase.from('marketplace_safety_requests').select('id,kind,target_reference,reason,state,created_at').eq('owner_id',user.id).order('created_at',{ascending:false}).limit(50).then(value=>{if(!active)return;if(value.error)throw new Error();setRows(value.data||[]);setError('');}).catch(()=>{if(active)setError('Report storage is not available yet. Your drafts stay unsent.');});return()=>{active=false;};},[user?.id,revision]);const fingerprint=row=>JSON.stringify([row.kind,row.target,row.reason,row.details]);return <section><h2>Report submission & status</h2>{backendMode!=='staging'?<p className="setup-notice">Production submission remains disabled. Your local drafts are unsent.</p>:<>{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}<form className="module-form" onSubmit={async event=>{event.preventDefault();if(busy||!rows)return;const draft=drafts.find(row=>fingerprint(row)===selected);if(!draft)return;setBusy(true);setNotice('');try{const identity=await supabase.auth.getUser();if(identity.error||identity.data.user?.id!==user.id)throw new Error();const value=await supabase.rpc('prepare_safety_submission',{p_kind:draft.kind,p_target:draft.target,p_reason:draft.reason,p_description:draft.details});if(value.error||!value.data?.id)throw new Error();setNotice('Staging report record confirmed. Its preparation copy was removed from unsent drafts; no seller was verified or listing hidden.');onStored?.(draft);setSelected('');setRevision(x=>x+1);}catch{setError('Report storage could not be confirmed. Check your history before retrying; duplicate requests may be blocked.');}finally{setBusy(false);}}}><label>Reviewed unsent draft<select value={selected} onChange={event=>setSelected(event.target.value)} required><option value="">Select a reviewed draft</option>{drafts.map(row=><option key={fingerprint(row)} value={fingerprint(row)}>{row.kind} · {row.target} · {row.reason}</option>)}</select></label><p>Send only non-sensitive staging test information. Submission stores a request; it does not perform moderation or verify a business.</p><button disabled={busy||rows===null||!selected}>Submit staging report for review</button></form><button disabled={busy} onClick={()=>setRevision(x=>x+1)}>Refresh my report status</button>{rows?.map(row=><article className="managed-listing" key={row.id}><strong>{row.target_reference}</strong><p>{row.kind} · {row.reason} · {row.state}</p><small>{row.id}</small></article>)}{rows?.length===0&&<p>No stored reports in the latest 50 records.</p>}</>}</section>;}
+
+function human(value){
+  return String(value||'').replaceAll('_',' ');
+}
+
+export default function ReportOperations({user,drafts,onStored}){
+  const [rows,setRows]=useState(backendMode==='staging'&&user?.id?null:[]),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0),[selected,setSelected]=useState('');
+
+  useEffect(()=>{let active=true;if(backendMode!=='staging'||!user?.id)return;supabase.rpc('my_safety_requests',{p_limit:50}).then(value=>{if(!active)return;if(value.error)throw new Error();setRows(Array.isArray(value.data)?value.data:[]);setError('');}).catch(()=>{if(active)setError('Your reports could not be loaded. Anything you have written here is still safe on this device.');});return()=>{active=false;};},[user?.id,revision]);
+
+  const fingerprint=row=>JSON.stringify([row.kind,row.target,row.reason,row.details]);
+
+  async function submit(event){
+    event.preventDefault();
+    if(busy||rows===null)return;
+    const draft=drafts.find(row=>fingerprint(row)===selected);
+    if(!draft)return;
+    setBusy(true);setNotice('');setError('');
+    try{
+      const identity=await supabase.auth.getUser();
+      if(identity.error||identity.data.user?.id!==user.id)throw new Error();
+      const value=await supabase.rpc('prepare_safety_submission',{p_kind:draft.kind,p_target:draft.target,p_reason:draft.reason,p_description:draft.details});
+      if(value.error||!value.data?.id)throw new Error();
+      setNotice(value.data.duplicate
+        ?'This report is already open. We kept the existing one and did not create a duplicate.'
+        :'Your report was received. We will review it and update its status here.');
+      onStored?.(draft);
+      setSelected('');
+      setRevision(x=>x+1);
+    }catch{
+      setError('Your report could not be sent. Check your connection and try again. If you are unsure, check the status below before resending.');
+    }finally{setBusy(false);}
+  }
+
+  return <section>
+    {backendMode!=='staging'?<p className="setup-notice">Reporting is not available on this connection. Your report stays on this device and nothing is sent.</p>:<>
+      {drafts.length>0&&<>
+        <h2>Send your report</h2>
+        {error&&<p role="alert">{error}</p>}
+        {notice&&<p role="status">{notice}</p>}
+        <form className="module-form" onSubmit={submit}>
+          <label>Report ready to send<select value={selected} onChange={event=>setSelected(event.target.value)} required><option value="">Choose a report</option>{drafts.map(row=><option key={fingerprint(row)} value={fingerprint(row)}>{human(row.kind)} — {row.target} — {row.reason}</option>)}</select></label>
+          <p>We share this only with the people who review reports. Please keep passwords, verification codes and payment details out of it.</p>
+          <button disabled={busy||rows===null||!selected}>{busy?'Sending…':'Send report'}</button>
+        </form>
+      </>}
+      <h2>Reports you sent</h2>
+      {error&&drafts.length===0&&<p role="alert">{error}</p>}
+      {notice&&drafts.length===0&&<p role="status">{notice}</p>}
+      <button className="text-button" disabled={busy} onClick={()=>setRevision(x=>x+1)}>Check report status</button>
+      {rows===null?<p role="status">Checking your reports…</p>:rows.length?rows.map(row=><article className="managed-listing" key={row.id}>
+        <strong>{row.target_id}</strong>
+        <p>{human(row.target_kind)} — {row.reason} — {human(row.state)}</p>
+        {row.last_action&&<small>Latest update: {human(row.last_action)}</small>}
+        <small>Reference {row.id}</small>
+      </article>):<p>You have not sent a report yet.</p>}
+    </>}
+  </section>;
+}

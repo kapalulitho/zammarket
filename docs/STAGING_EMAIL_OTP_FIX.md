@@ -10,7 +10,7 @@ The user received a confirmation link rather than a numeric code. A Confirm sign
 
 Project: the separate staging Dashboard whose reference matches the existing staging environment. Do not edit production.
 
-Subject: **Your ZamMarket Staging verification code**
+Subject: **Your ZamNexus Staging verification code**
 
 Body: copy the full `supabase/staging/email/confirm-signup-otp.html`. The functional replacement is:
 
@@ -19,7 +19,7 @@ Body: copy the full `supabase/staging/email/confirm-signup-otp.html`. The functi
 <p><a href="{{ .ConfirmationURL }}">Confirm your email</a></p>
 
 <!-- With an explicit code paragraph: -->
-<p>Enter this code in ZamMarket Staging:</p>
+<p>Enter this code in ZamNexus Staging:</p>
 <p>{{ .Token }}</p>
 ```
 

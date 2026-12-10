@@ -1,8 +1,50 @@
-import {Icon} from './Design';
-import {serviceDirectory} from '../config/platform';
-import {useStage3} from '../lib/stage3';
-export function ServicesDirectory({onNavigate,compact=false}){
-  const Heading=compact?'h2':'h1';
-  const capability=useStage3();
-  return <section className="platform-page"><span className="eyebrow">ONE ACCOUNT. MORE LOCAL POSSIBILITIES.</span><Heading>Explore ZamNexus.</Heading><div className="service-directory">{serviceDirectory.map(service=>{const available=!service.preview&&service.page&&(!service.setup||capability.ready);return <article className="service-tile" key={service.name}><span className="page-icon"><Icon name={service.icon}/></span><span className={`service-state ${available?'is-live':''}`}>{service.preview?'Local preview':available?'Available':service.page?'Setup required':'Planned'}</span><h3>{service.name}</h3><p>{service.description}</p>{service.page&&<button className="text-button" onClick={()=>onNavigate(service.page)}>Explore {service.name.toLowerCase()} →</button>}</article>;})}</div></section>;
+import { Icon } from './Design';
+import { moreSections } from '../lib/categoryInfo';
+
+// The More page is a compact launcher: recognisable icons and short names, not
+// paragraphs. Guests can open every browsing destination; account tools invite
+// them to sign in only when they choose one.
+export function ServicesDirectory({ onNavigate, onLogin, user }) {
+  function open(item) {
+    if (item.needsAccount && !user) {
+      onLogin?.({
+        action: item.page === 'Post' ? 'publish' : 'manage',
+        page: item.page,
+        label: item.page === 'Post' ? 'publish a listing' : `open ${item.label.toLowerCase()}`,
+      });
+      return;
+    }
+    onNavigate(item.page);
+  }
+
+  return (
+    <section className="platform-page more-hub">
+      <header className="more-hero">
+        <span className="eyebrow">EVERYTHING IN ONE PLACE</span>
+        <h1>More of ZamNexus.</h1>
+      </header>
+
+      {moreSections.map(group => (
+        <section className="more-group" key={group.title}>
+          <h2 className="more-group-title">{group.title}</h2>
+          <div className="more-icon-grid">
+            {group.items.map(item => (
+              <button
+                type="button"
+                className="more-icon-card"
+                key={`${group.title}-${item.page}`}
+                onClick={() => open(item)}
+                aria-label={`Open ${item.label}`}
+              >
+                <span className="more-icon" aria-hidden="true"><Icon name={item.icon} size={24} /></span>
+                <span className="more-icon-label">{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+    </section>
+  );
 }
+
+export const MoreHub = ServicesDirectory;

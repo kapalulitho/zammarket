@@ -1,0 +1,16 @@
+{
+  "name": "ContractLens - AI Contract Review",
+  "short_name": "ContractLens",
+  "description": "Upload contracts and get instant AI-powered risk analysis, plain English summaries, and negotiation tips.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1a1a2e",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

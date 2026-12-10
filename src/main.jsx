@@ -4,8 +4,10 @@ import './index.css'
 import App from './App.jsx'
 import {applyTheme} from './lib/theme'
 import {backendMode} from './supabase'
+import installZoomGuard from './lib/zoomGuard'
 
 applyTheme()
+installZoomGuard()
 
 // PWA: register the service worker over HTTPS (the live site) and on
 // localhost for testing. A failure must never block the app itself.

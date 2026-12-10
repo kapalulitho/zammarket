@@ -1,12 +1,28 @@
 import { useSyncExternalStore } from 'react';
 
-export const pagePaths = {History:'/history','Revenue Operations':'/revenue-operations','Secure Operations':'/secure-operations','Admin Review':'/admin-review','Digital Library':'/digital-library','Accommodation Operations':'/accommodation-operations','Event Operations':'/event-operations','Job Operations':'/job-operations','Property Operations':'/property-operations','Logistics Operations':'/logistics-operations','Learning Operations':'/learning-operations','Agriculture Operations':'/agriculture-operations','Service Operations':'/service-operations','Digital Operations':'/digital-operations','Order Centre':'/order-centre','Food Operations':'/food-operations','Delivery Operations':'/delivery-operations',Workspace:'/workspace',Admin:'/admin',Safety:'/safety',Home:'/home',Explore:'/explore',Categories:'/categories',Agriculture:'/agriculture',Digital:'/digital-products',Services:'/services',Events:'/events',Jobs:'/jobs',Learning:'/learning',Directory:'/directory',Delivery:'/delivery',Food:'/food',Stays:'/stays',Logistics:'/logistics',Property:'/property',Shops:'/shops',Storefront:'/storefront',Inventory:'/inventory',Promotions:'/promotions',Notifications:'/notifications',Enquiries:'/enquiries',Compare:'/compare',Saved:'/saved',Post:'/post',Messages:'/messages',Cart:'/cart',Orders:'/orders',Business:'/business',Profile:'/profile','My Listings':'/my-listings','My Activity':'/my-activity',Account:'/account',Campuses:'/campuses',Advertise:'/advertise'};
+export const pagePaths = {History:'/history','Revenue Operations':'/revenue-operations','Secure Operations':'/secure-operations','Admin Review':'/admin-review','Control Centre':'/control','Digital Library':'/digital-library','Accommodation Operations':'/accommodation-operations','Event Operations':'/event-operations','Job Operations':'/job-operations','Property Operations':'/property-operations','Logistics Operations':'/logistics-operations','Learning Operations':'/learning-operations','Agriculture Operations':'/agriculture-operations','Service Operations':'/service-operations','Digital Operations':'/digital-operations','Order Centre':'/order-centre','Food Operations':'/food-operations','Delivery Operations':'/delivery-operations',Workspace:'/workspace',Admin:'/admin',Safety:'/safety',Home:'/home',Explore:'/explore',More:'/more',Agriculture:'/agriculture',Digital:'/digital-products',Services:'/services',Events:'/events',Jobs:'/jobs',Learning:'/learning',Directory:'/directory',Delivery:'/delivery',Food:'/food',Stays:'/stays',Logistics:'/logistics',Property:'/property',Shops:'/shops',Storefront:'/storefront',Inventory:'/inventory',Promotions:'/promotions',Notifications:'/notifications',Enquiries:'/enquiries',Compare:'/compare',Saved:'/saved',Post:'/post',Messages:'/messages',Cart:'/cart',Orders:'/orders',Business:'/business',Profile:'/profile','My Listings':'/my-listings','My Activity':'/my-activity',Account:'/account',Seller:'/seller',Campuses:'/campuses',Advertise:'/advertise'};
 export function pageFromPath(path) {
+  // The old /categories screen is retired. Every discovery link now opens the
+  // single Explore experience, and existing bookmarks follow the same route.
+  if (path === '/categories') return 'Explore';
+  const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  // Public shop and stay pages belong to their marketplace section, so the
+  // navigation stays highlighted while the detail page is open.
+  if (/^\/stay\/[a-z0-9][a-z0-9-]{2,79}$/.test(clean)) return 'Stays';
+  if (/^\/store\/[a-z0-9][a-z0-9-]{2,79}$/.test(clean)) return 'Shops';
   return Object.keys(pagePaths).find(page => pagePaths[page] === path) ?? 'Home';
 }
+// A storefront or stay address is a real, shareable page rather than a query
+// string, so a link sent through WhatsApp opens the same thing for everyone.
+export function detailFromPath(path) {
+  const clean = String(path || '').replace(/\/+$/, '') || '/';
+  const match = clean.match(/^\/(stay|store)\/([a-z0-9][a-z0-9-]{2,79})$/);
+  if (!match) return null;
+  return { kind: match[1] === 'stay' ? 'stay' : 'store', slug: match[2] };
+}
 export function authPath(path) {return ['/', '/signin', '/create-account'].includes(path);}
-export function browsePath(path) {return ['/home','/explore','/categories','/services','/agriculture','/digital-products','/events','/jobs','/learning','/directory','/delivery','/food','/property','/stays','/logistics','/shops','/compare','/campuses','/advertise'].includes(path);}
-export function publicPath(path) {return authPath(path) || browsePath(path);}
+export function browsePath(path) {return ['/home','/explore','/categories','/more','/services','/agriculture','/digital-products','/events','/jobs','/learning','/directory','/delivery','/food','/property','/stays','/logistics','/shops','/compare','/campuses','/advertise','/safety','/seller'].includes(path);}
+export function publicPath(path) {return authPath(path) || browsePath(path) || !!detailFromPath(path);}
 export function navigate(path, replace = false) {
   if (window.location.pathname === path && !window.location.search && !window.location.hash) return;
   window.history[replace ? 'replaceState' : 'pushState']({},'',path);

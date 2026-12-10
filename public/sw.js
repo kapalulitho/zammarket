@@ -5,7 +5,7 @@
 //  - Page navigations: network first, so new deploys arrive immediately;
 //    the cached copy keeps the app open when the network drops.
 //  - Static assets (hashed JS/CSS, images): cache first, filled as seen.
-const VERSION = 'zamnexus-v1';
+const VERSION = 'zamnexus-v2';
 const CORE = ['/', '/site.webmanifest', '/icon-192.png', '/icon-512.png', '/favicon.svg'];
 
 self.addEventListener('install', event => {

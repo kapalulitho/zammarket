@@ -1,0 +1,2 @@
+$body = '{"name":"Test User","email":"testuser@contractlens.io","password":"testpass123"}'
+Invoke-WebRequest -Uri 'http://localhost:3000/api/auth/register' -Method Post -Body $body -ContentType 'application/json' -UseBasicParsing
