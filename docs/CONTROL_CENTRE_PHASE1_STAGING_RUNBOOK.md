@@ -1106,8 +1106,16 @@ owner-only mutes and that the combined paste leaves the public directory off.
 
 ### 11.14 Owner-only access 058 (staging only)
 
-Status 10 December 2026: **prepared, not yet applied**. The staging access token
-saved in this environment returns `401`, so the migration has not been run.
+Status 10 December 2026: **prepared and locally proven, not yet applied**. The
+staging access token saved in this environment returns `401`, so the migration has
+not been run on the staging project.
+
+Local proof: `npm run test:bundles` applies 047-050 and the owner bootstrap to a
+disposable PGlite database, applies 058, and asserts that a full-capability
+administrator at AAL2 is refused with no capabilities, the owner at AAL2 is
+authorised, the owner at AAL1 is held at the MFA gate, anonymous callers cannot
+execute `admin_session()`, and the staff tables and capability matrix survive.
+That test passes; it does not replace the staging application and runtime checks.
 
 `058_control_centre_owner_only_STAGING_ONLY.sql` keeps every staff role table for
 future use but changes authorisation so only the enabled owner at AAL2 is allowed.

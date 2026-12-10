@@ -311,7 +311,9 @@ No production SQL runs until every line is confirmed.
 - **Staging Supabase token is invalid.** `npx supabase projects list` and the
   Management API both return `401`. `058` cannot be applied to staging until
   `.env.staging.credentials.local` holds a valid `SUPABASE_ACCESS_TOKEN`. Never
-  paste the token into chat.
+  paste the token into chat. Local proof is done: `npm run test:bundles` applies
+  047-050 plus the owner bootstrap and 058 in PGlite and asserts owner-only
+  behaviour, but staging still needs the real application and runtime checks.
 - **GitHub Actions Pages deploy is blocked by an invalid repository secret.**
   Run `48517885284` (source `77e863a`) built and cleaned correctly, then failed at
   `wrangler pages deploy` with `Authentication error [code: 10000]` /

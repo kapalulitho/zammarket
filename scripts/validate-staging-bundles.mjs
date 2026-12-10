@@ -613,4 +613,76 @@ async function harness(db) {
   console.log('  ok  ALL_IN_ONE_057.sql adds simple stays, optional advanced records and branded storefronts');
 }
 
+// 8. Owner-only 058: the owner enters, a full-capability staff member does not.
+{
+  const db = new PGlite();
+  await harness(db);
+  const STAFF = '22222222-2222-2222-2222-222222222222';
+  await db.exec(`insert into auth.users values ('${STAFF}', 'staff@example.invalid', now());`);
+  await db.exec(`
+    insert into public.marketplace_admin_memberships (user_id, role, enabled, mfa_required, granted_by)
+    values ('${STAFF}', 'administrator', true, true, '${OWNER}');
+  `);
+  await db.exec("set zammarket.admin_owner_only_approved = 'yes';\n" + await read('supabase/staging/058_control_centre_owner_only_STAGING_ONLY.sql'));
+
+  // The staff tables survive; nothing was dropped or rewritten.
+  const retained = (await db.query(`
+    select
+      (select count(*)::int from public.marketplace_admin_memberships where user_id = '${STAFF}' and role = 'administrator') as staff,
+      (select count(*)::int from public.marketplace_admin_capabilities where role = 'administrator') as capabilities
+  `)).rows[0];
+  assert.equal(retained.staff, 1, 'the staff membership is retained');
+  assert.ok(retained.capabilities > 0, 'the way to grant future staff capability matrix is retained');
+
+  // A staff account at AAL2 is still refused, even though it has capabilities.
+  await db.exec(`select set_config('request.jwt.claim.sub', '${STAFF}', false);`);
+  await db.exec(`select set_config('request.jwt.claims', '{"sub":"${STAFF}","aal":"aal2"}', false);`);
+  await db.exec(`set role authenticated;`);
+  const staffState = (await db.query(`select public.admin_access_state() as state`)).rows[0].state;
+  const staffSession = (await db.query(`select public.admin_session() as session`)).rows[0].session;
+  assert.equal(staffState.authorized, false, 'staff cannot be authorised');
+  assert.equal(staffState.role, 'administrator', 'the staff role is still reported');
+  assert.deepEqual(staffState.capabilities, [], 'staff receive no capabilities');
+  assert.equal(staffSession.authorized, false, 'staff session is refused');
+  assert.deepEqual(staffSession.capabilities, [], 'staff session exposes no capabilities');
+  await assert.rejects(
+    db.query(`select public.admin_has('overview.read')`),
+    /permission denied/,
+    'staff cannot call the authorisation helper directly'
+  );
+  await db.exec(`reset role;`);
+
+  // The owner at AAL2 enters with the full owner capability set.
+  await db.exec(`select set_config('request.jwt.claim.sub', '${OWNER}', false);`);
+  await db.exec(`select set_config('request.jwt.claims', '{"sub":"${OWNER}","aal":"aal2"}', false);`);
+  await db.exec(`set role authenticated;`);
+  const ownerSession = (await db.query(`select public.admin_session() as session`)).rows[0].session;
+  assert.equal(ownerSession.authorized, true, 'the owner at AAL2 is authorised');
+  assert.equal(ownerSession.role, 'owner', 'the owner role is reported');
+  assert.ok(ownerSession.capabilities.includes('overview.read'), 'the owner receives capabilities');
+  await db.exec(`reset role;`);
+
+  // The owner at AAL1 is held at the MFA gate and cannot read anything.
+  await db.exec(`select set_config('request.jwt.claims', '{"sub":"${OWNER}","aal":"aal1"}', false);`);
+  await db.exec(`set role authenticated;`);
+  const aal1 = (await db.query(`select public.admin_session() as session`)).rows[0].session;
+  assert.equal(aal1.authorized, false, 'AAL1 is not authorised');
+  assert.equal(aal1.mfa_satisfied, false, 'AAL1 is told MFA is required');
+  assert.deepEqual(aal1.capabilities, [], 'AAL1 receives no capabilities');
+  await db.exec(`reset role;`);
+
+  // Anonymous callers cannot execute the session RPC at all.
+  await db.exec(`select set_config('request.jwt.claim.sub', '', false);`);
+  await db.exec(`set role anon;`);
+  await assert.rejects(
+    db.query(`select public.admin_session()`),
+    /permission denied/,
+    'anonymous callers cannot call the session RPC'
+  );
+  await db.exec(`reset role;`);
+
+  await db.close();
+  console.log('  ok  058_control_centre_owner_only keeps staff tables but admits only the AAL2 owner');
+}
+
 console.log('Staging bundle validation passed.');
