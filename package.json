@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "vite build",
+    "postbuild": "node scripts/clean-pages-metadata.mjs",
     "lint": "oxlint",
     "preview": "npm run build && wrangler dev",
     "test": "node --test tests/",
