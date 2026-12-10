@@ -17,7 +17,7 @@ import {
   phaseLabel,
   visibleSections,
 } from '../src/lib/controlCentre.js';
-import {pageFromPath, publicPath} from '../src/lib/routes.js';
+import {canonicalPath, pageFromPath, publicPath} from '../src/lib/routes.js';
 
 const member = overrides => ({
   authenticated: true,
@@ -175,6 +175,10 @@ test('control paths and server errors are handled without leaking internals', ()
   assert.equal(pageFromPath('/control'), 'Control Centre');
   assert.equal(pageFromPath('/admin'), 'Control Centre');
   assert.equal(pageFromPath('/admin-review'), 'Control Centre');
+  assert.equal(canonicalPath('/admin'), '/control');
+  assert.equal(canonicalPath('/admin-review'), '/control');
+  assert.equal(canonicalPath('/control'), '/control');
+  assert.equal(canonicalPath('/contact'), '/contact');
   assert.equal(publicPath('/control'), false);
   assert.equal(isControlPath('/control'), true);
   assert.equal(isControlPath('/control/users'), true);

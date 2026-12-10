@@ -1,6 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
 export const pagePaths = {History:'/history','Revenue Operations':'/revenue-operations','Secure Operations':'/secure-operations','Control Centre':'/control','Digital Library':'/digital-library','Accommodation Operations':'/accommodation-operations','Event Operations':'/event-operations','Job Operations':'/job-operations','Property Operations':'/property-operations','Logistics Operations':'/logistics-operations','Learning Operations':'/learning-operations','Agriculture Operations':'/agriculture-operations','Service Operations':'/service-operations','Digital Operations':'/digital-operations','Order Centre':'/order-centre','Food Operations':'/food-operations','Delivery Operations':'/delivery-operations',Workspace:'/workspace',Safety:'/safety',Home:'/home',Explore:'/explore',More:'/more',Agriculture:'/agriculture',Digital:'/digital-products',Services:'/services',Events:'/events',Jobs:'/jobs',Learning:'/learning',Directory:'/directory',Delivery:'/delivery',Food:'/food',Stays:'/stays',Logistics:'/logistics',Property:'/property',Shops:'/shops',Storefront:'/storefront',Inventory:'/inventory',Promotions:'/promotions',Notifications:'/notifications',Enquiries:'/enquiries',Compare:'/compare',Saved:'/saved',Post:'/post',Messages:'/messages',Cart:'/cart',Orders:'/orders',Business:'/business',Profile:'/profile','My Listings':'/my-listings','My Activity':'/my-activity',Account:'/account',Seller:'/seller',Campuses:'/campuses',Advertise:'/advertise'};
+// Retired administration URLs are rewritten in the address bar before the
+// authentication boundary runs, so a guest lands on /control rather than being
+// asked to sign in for a dead /admin URL.
+export function canonicalPath(path) {
+  const value = String(path ?? '');
+  return value === '/admin' || value === '/admin-review' ? '/control' : value;
+}
 export function pageFromPath(path) {
   // The old /categories screen is retired. Every discovery link now opens the
   // single Explore experience, and existing bookmarks follow the same route.
