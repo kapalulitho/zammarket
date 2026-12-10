@@ -153,7 +153,7 @@ function MfaGate({ state, enrolment, busy, error, notice, onStart, onDiscard, on
 
   return (
     <div className="control-mfa">
-      <p>No verified authenticator is attached to this account yet. MFA is mandatory for every administrative role.</p>
+      <p>No verified authenticator is attached to this account yet. MFA is mandatory for the owner account.</p>
       {unverifiedFactor && (
         <p className="control-muted">An earlier setup was not completed. Discard it and start again.</p>
       )}
@@ -340,7 +340,7 @@ export default function ControlCentre({ user, onExit, onSignIn }) {
   if (!user || access.phase === 'signed_out') {
     return (
       <Gate title="Sign in to continue." onExit={onExit}>
-        <p>A verified staff account is required. Sign in, then return to <code>/control</code>.</p>
+        <p>The designated owner account is required. Sign in, then return to <code>/control</code>.</p>
         {onSignIn && <button type="button" className="control-primary" onClick={onSignIn}>Go to sign in</button>}
       </Gate>
     );
@@ -390,7 +390,7 @@ export default function ControlCentre({ user, onExit, onSignIn }) {
   if (access.phase !== 'authorized') {
     return (
       <Gate title="Control Centre is not available for this account." onExit={onExit}>
-        <p>This account does not hold an enabled administrative membership. Access is granted only by the owner through a server-side role.</p>
+        <p>Only the designated owner account can open the Control Centre. Staff roles are retained for future use but do not grant entry.</p>
       </Gate>
     );
   }
