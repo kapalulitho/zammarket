@@ -1103,3 +1103,36 @@ The validator applies each bundle independently and the combined bundles in
 PGlite, then asserts publication gating, private module enquiries with
 notifications, restricted-account blocking, recipient-only read receipts,
 owner-only mutes and that the combined paste leaves the public directory off.
+
+### 11.14 Owner-only access 058 (staging only)
+
+Status 10 December 2026: **prepared, not yet applied**. The staging access token
+saved in this environment returns `401`, so the migration has not been run.
+
+`058_control_centre_owner_only_STAGING_ONLY.sql` keeps every staff role table for
+future use but changes authorisation so only the enabled owner at AAL2 is allowed.
+It replaces `admin_has()` and `admin_access_state()`; every `admin_query`,
+`admin_command` and `admin_session` path already calls them, so reads and writes
+are gated together. It drops no table and copies no data.
+
+Run order:
+
+1. Confirm 047-050 and 054 are applied and `051` verified.
+2. In the staging SQL Editor, set the approval flag:
+   `set zammarket.admin_owner_only_approved = 'yes';`
+3. Run the whole of `058_control_centre_owner_only_STAGING_ONLY.sql` as one
+   transaction.
+4. Run `058_control_centre_owner_only_VERIFY_READ_ONLY.sql`. Expect both
+   functions `SECURITY DEFINER` with an empty `search_path`, `admin_has` containing
+   `m.role = 'owner'`, `admin_access_state` authorised only for an enabled owner at
+   AAL2, and zero client grants on the admin tables.
+5. Runtime checks: anonymous is sent to sign-in; a non-owner staff account is
+   refused even if its capabilities exist; the owner is asked for TOTP and then
+   enters; `/admin` and `/admin-review` rewrite to `/control`.
+
+Rollback: re-apply the `admin_has()` and `admin_access_state()` definitions from
+`047`. No table data changes.
+
+Hidden sections: the sidebar no longer routes Advertising & promotions or
+Subscriptions, and the Overview labels them, with Analytics, as "Not yet
+available". Deferred until their backends exist.

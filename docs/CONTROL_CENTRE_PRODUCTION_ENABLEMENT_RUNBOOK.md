@@ -1,8 +1,17 @@
 # Control Centre - production enablement runbook
 
 Status: **prepared, not executed**. The production database has not been changed.
-Live Pages remains on deployment `a3cd8125` (source `6ccb177`). The Control Centre
-is still gated to staging at runtime.
+Live Pages is deployment `e103d14a` (source `77e863a`, GitHub `main`). The Control
+Centre is still gated to staging at runtime and the owner-only hardening is staged
+on branch `control-owner-only`, not merged or deployed.
+
+> **Owner-only decision (10 December 2026).** The Control Centre is for the
+> designated owner account only, at MFA/AAL2. Staff roles and their tables remain
+> for possible future use, but `058` makes every administrative RPC require
+> `role = 'owner'`. Only the owner can enter, and only the owner can see data.
+> Advertising/promotions, subscriptions and analytics are hidden and labelled
+> "Not yet available" until their backends exist. `/admin` and `/admin-review`
+> redirect to `/control`; the legacy admin components are retired.
 
 This runbook is the production counterpart to
 [`CONTROL_CENTRE_PHASE1_STAGING_RUNBOOK.md`](./CONTROL_CENTRE_PHASE1_STAGING_RUNBOOK.md).
@@ -13,12 +22,12 @@ run against production as-is. They need the adaptations listed in section 5.
 
 ## 1. What exists today
 
-Verified on 9 December 2026 against production project
+Verified on 9-10 December 2026 against production project
 `tznbkieczyxwpyhpxeui`.
 
 | Area | State |
 | --- | --- |
-| Public Pages site | Live, deployment `a3cd8125`, source `6ccb177` |
+| Public Pages site | Live, deployment `e103d14a`, source `77e863a` |
 | Public app data | `listings` readable (HTTP 200) |
 | Profiles | `marketplace_profiles` exists, RLS-protected (HTTP 401 to anon) |
 | Messaging | `conversations` and `messages` exist, RLS-protected (HTTP 401) |
@@ -34,12 +43,15 @@ the table exists but RLS denies the anonymous role; it is not a missing table.
 
 ## 2. Scope
 
-Enable the existing Control Centre on production for real staff use:
+Enable the existing Control Centre on production for the designated owner only:
 
 - Phase 1 role foundation, capability matrix, append-only audit and owner bootstrap.
 - Phase 2+ operations layer for every implemented section.
+- The owner-only hardening in `058`, which leaves staff tables in place but gates
+  every RPC on `role = 'owner'`.
 - Owner TOTP enrolment and AAL2 enforcement.
 - Front-end activation and runtime verification.
+- Hiding promotions, subscriptions and analytics, and retiring `/admin`.
 
 Out of scope for this runbook:
 
@@ -162,6 +174,8 @@ Create adapted copies in `supabase/production/`; never edit the staging original
 | `049_control_centre_queries_STAGING_ONLY.sql` | Change the approval flag to production. Keep `business_organisations` only if Option A or B was applied. Otherwise guard the Businesses/overview queries with `to_regclass` and return an empty section. |
 | `050_control_centre_commands_STAGING_ONLY.sql` | Change the approval flag to production. Keep the existing `to_regclass('public.conversations')` / `messages` guard. Add the same guard around any `business_organisations` action if the table is optional. |
 | `051_control_centre_verify_READ_ONLY.sql` | Run unchanged against production after the migrations. Expected counts are the same. |
+| `058_control_centre_owner_only_STAGING_ONLY.sql` | Rename to production and change the approval flag to `zammarket.production_owner_only_approved`. It replaces `admin_has()` and `admin_access_state()` only; it does not drop staff tables. Run after `054`. |
+| `058_control_centre_owner_only_VERIFY_READ_ONLY.sql` | Run unchanged after 058. Expect both functions `SECURITY DEFINER`, `search_path=""`, `admin_has` containing `m.role = 'owner'`, `admin_access_state` true only for an enabled owner at AAL2, and zero client table grants. |
 
 The approval flags are session-local. Set them in the **same SQL Editor session**
 as the migration, for example:
@@ -193,9 +207,12 @@ previous step to report success before starting the next.
    client grants, five operational RPCs executable by `authenticated` only,
    `enforcement_enabled=false`, `finance_enabled=false`, 12 categories, 3 plans,
    append-only triggers, restrictive listings policy, owner row present.
-10. **Owner MFA** - sign in as the owner, open `/control`, enrol TOTP and verify.
-11. **Front-end activation** - section 7.
-12. **Runtime verification** - section 8.
+10. **Owner-only hardening** - production-adapted `058` with
+    `zammarket.production_owner_only_approved`, then the `058` read-only verifier.
+    Confirm staff tables still exist but no non-owner role can call any admin RPC.
+11. **Owner MFA** - sign in as the owner, open `/control`, enrol TOTP and verify.
+12. **Front-end activation** - section 7.
+13. **Runtime verification** - section 8.
 
 ## 7. Front-end activation
 
@@ -232,15 +249,21 @@ FROM public.marketplace_admin_memberships
 ORDER BY created_at;
 ```
 
-Expected: exactly one `owner`, `enabled = true`, `mfa_required = true`.
+Expected: exactly one `owner`, `enabled = true`, `mfa_required = true`. Any
+remaining staff rows must be disabled or must still be denied entry.
 
 ### 8.2 Runtime
 
 - Guest opens `https://zammarket.pages.dev/control` and is sent to `/signin`.
 - Signed-in non-member opens `/control` and sees "not authorised", not data.
+- A signed-in staff account (administrator, moderator, support, finance) with full
+  capabilities set directly in the database must still see "not authorised".
 - Owner opens `/control`, is asked for TOTP, then sees only the sections granted by
   `admin_session()`.
 - Owner without AAL2 cannot read or mutate; `admin_require` fails closed.
+- `/admin` and `/admin-review` open the Control Centre, then rewrite to `/control`.
+- The Overview says "Not yet available" for Advertising & promotions,
+  Subscriptions and Analytics; the sidebar has no entries for them.
 - Settings show `enforcement_enabled=false` and `finance_enabled=false`.
 - A test listing remains publicly visible while enforcement is off.
 - Hiding a listing in the Control Centre, then enabling enforcement, hides it from
@@ -285,18 +308,28 @@ No production SQL runs until every line is confirmed.
 
 ## 11. Current blockers
 
-- Production Supabase access is not configured in this environment (the saved
-  access token is invalid), so no SQL can be executed from here.
-- The GitHub Actions workflow for automatic Pages deploys is still untracked
-  because the GitHub credential lacks the `workflow` scope. This does not block the
-  Control Centre work; it only affects the deploy automation.
-- A `CLOUDFLARE_API_TOKEN` repository secret with Pages:Edit is still needed if the
-  workflow is used.
+- **Staging Supabase token is invalid.** `npx supabase projects list` and the
+  Management API both return `401`. `058` cannot be applied to staging until
+  `.env.staging.credentials.local` holds a valid `SUPABASE_ACCESS_TOKEN`. Never
+  paste the token into chat.
+- **GitHub Actions Pages deploy is blocked by an invalid repository secret.**
+  Run `48517885284` (source `77e863a`) built and cleaned correctly, then failed at
+  `wrangler pages deploy` with `Authentication error [code: 10000]` /
+  `Invalid access token [code: 9109]`. Replace the `CLOUDFLARE_API_TOKEN`
+  repository secret with a token that has Pages:Edit (and the account ID
+  `a16142f4a6bde41ab8efcc7f8daf8e51`). The build-config bug itself is fixed by
+  `scripts/clean-pages-metadata.mjs` and the `postbuild` hook.
+- **Production Supabase access is not configured** in this environment, so no
+  production SQL can be executed from here. Production remains unchanged.
+- The workflow file is unchanged upstream; the local credential lacks `workflow`
+  scope, so the fix is delivered through `package.json` instead.
 
 ## 12. After enablement
 
-- Add a second staff account through the Control Centre (Staff & roles) and verify
-  a non-owner role cannot reach owner-only capabilities.
+- Do **not** add a second staff account expecting access. Staff roles can remain in
+  the database for future use, but only the owner may enter the Control Centre.
+- Verify with a non-owner test account that `/control`, `admin_session`,
+  `admin_query` and `admin_command` all deny it, even with capabilities set.
 - Keep `finance_enabled` and `enforcement_enabled` off until the finance and
   moderation workflows have been reviewed in production.
 - Record the migration timestamps, owner UUID (privately) and backup ID in the
