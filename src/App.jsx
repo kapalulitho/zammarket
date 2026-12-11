@@ -42,6 +42,7 @@ import {savedListingIds,savedProducts} from "./lib/saved";
 import {filterProducts,rememberViewed,compareSelection} from './lib/discovery';
 import {desktopNavigation,moreNavigation,zambiaProvinces} from './config/platform';
 import useUnreadMessages from './lib/useUnreadMessages';
+import {businessIdentitySupported} from './lib/businessIdentity';
 import ThemeControl from './components/ThemeControl';
 import InstallApp from './components/InstallApp';
 import ProductCard from './components/ProductCard';
@@ -189,6 +190,9 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
   const [postKind, setPostKind] = useState(null);
   const [postStep, setPostStep] = useState(1);
   const [postCampus, setPostCampus] = useState("");
+  const [postOrganisationId, setPostOrganisationId] = useState("");
+  const [postOrganisationName, setPostOrganisationName] = useState("");
+  const [identityReady, setIdentityReady] = useState(false);
   const [review, setReview] = useState({});
   const postFormRef = useRef(null);
   const [minPrice,setMinPrice]=useState('');
@@ -209,6 +213,9 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
     return () => {mounted.current = false;};
   }, []);
   const [featuresReady, setFeaturesReady] = useState(false);
+  // Business identity is live on staging only until the production schema is
+ // reviewed. Production keeps the account-wide fallback and makes no probe.
+ useEffect(()=>{if(!featuresReady||backendMode!=='staging'){setIdentityReady(false);return;}let active=true;businessIdentitySupported().then(ok=>{if(active)setIdentityReady(ok);});return()=>{active=false;};},[featuresReady]);
   const unreadMessages=useUnreadMessages(user,featuresReady);
   const unreadCount=unreadMessages.count;
   useEffect(()=>{if(!linkedProductId)return;let active=true;if(linkedProductId==='invalid'){Promise.resolve().then(()=>{if(active)setProductLinkError('This product link is invalid.');});return()=>{active=false;};}supabase.from(featuresReady?'marketplace_listings':'listings').select('*').eq('id',linkedProductId).maybeSingle().then(({data,error})=>{if(!active)return;if(error||!data||data.deleted_at||listingDomain(data)!=='shopping'){setProductLinkError('This product is unavailable or you do not have access.');setSelectedProduct(null);}else{setProductLinkError('');setSelectedProduct(data);}}).catch(()=>{if(active)setProductLinkError('The product link could not be loaded. Please retry.');});return()=>{active=false;};},[linkedProductId,featuresReady]);
@@ -460,7 +467,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
   // Keep the address bar on the one Explore route after the old /categories
   // link is followed, so sharing or refreshing never reintroduces a second view.
   useEffect(()=>{if(window.location.pathname==='/categories'){navigate('/explore',true);setPage('Explore');}},[]);
-  useEffect(()=>{if(page!=='Post'){setPostKind(null);setPostStep(1);setPostCampus('');}},[page]);
+  useEffect(()=>{if(page!=='Post'){setPostKind(null);setPostStep(1);setPostCampus('');setPostOrganisationId('');setPostOrganisationName('');}},[page]);
   useEffect(()=>{if(!returnPages.includes(page))setBackTo(null);if(categoryIntent.page&&categoryIntent.page!==page)setCategoryIntent({page:null,action:null,nonce:0});},[page]);
   // The prefilled "is this still available?" draft belongs to one freshly started conversation only.
   useEffect(()=>{if(page!=='Messages')setInitialDraft('');},[page]);
@@ -476,7 +483,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
     const label=categoryLabels[page]||page;
     setCategoryNotice({page,text:action==='post'?`Publishing ${label.toLowerCase()} opens soon. You can explore everything available in this section now.`:`Your ${label.toLowerCase()} listings will appear here once publishing opens. You can keep browsing below.`});
   }
-  function startProductPost(campusName=''){setPostKind('product');setPostCampus(campusName);setPostStep(1);goTo('Post');}
+  function startProductPost(campusName='',organisationId='',organisationName=''){setPostKind('product');setPostCampus(campusName);setPostOrganisationId(organisationId||'');setPostOrganisationName(organisationName||'');setPostStep(1);goTo('Post');}
   const navPost=target=>target==='Post'?startProductPost():goTo(target);
   function postNext(){
     const box=postFormRef.current?.querySelector(`[data-step="${postStep}"]`);
@@ -566,12 +573,13 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
     const { error } = await supabase.from("listings").insert({
       user_id: postingUser.id,
       seller_id: postingUser.id,
-      seller_name: profile.shop_name,
+      seller_name: postOrganisationName || profile.shop_name,
       title: input.title, price: input.price, category: input.category,
       location: input.location, description: input.description+(campusNames.includes(values.campus)?`\n\nCampus: ${values.campus}`:''),
       image_urls,
       ...(featuresReady ? {available_from: input.available_from,
         image_paths: [...uploadedPaths]} : {}),
+      ...(identityReady && postOrganisationId ? {organisation_id: postOrganisationId} : {}),
     });
     if (error) throw error;
     if (!mounted.current) return;
@@ -672,6 +680,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
             onLogin={onLogin}
             onNavigate={goTo}
             onConversation={openConversation}
+            onOpenStay={nextSlug => navigate(stayPath(nextSlug))}
           />
         ) : detail?.kind === 'store' ? (
           <PublicStorefront
@@ -744,7 +753,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
               </div>
             </div>
           </section>
-        ) : page==='Stays'? <AccommodationMarketplace key={`stays-${user?.id||'guest'}`} user={user} onLogin={onLogin} onNavigate={goTo} initialSearch={search} onOpenStay={slug=>navigate(stayPath(slug))}/> : page==='Logistics'? <BusinessServiceDirectory key={`${page}-${user?.id||'guest'}`} kind={page} user={user} initialSearch={search} onNavigate={goTo}/> : ['Agriculture','Digital'].includes(page)? <LocalVerticalMarketplace key={page} kind={page} user={user} initialSearch={search} onNavigate={goTo}/> : ['Events','Jobs','Services','Learning'].includes(page)? <ModuleMarketplace key={`${page}-${user?.id||'guest'}`} onNavigate={goTo} onActivity={recordDiscovery} kind={{Events:'event',Jobs:'job',Services:'service',Learning:'learning'}[page]} user={user} onLogin={onLogin} onSeller={openSeller} initialEntry={communityEntry} initialSearch={search}/> : ['Directory','More'].includes(page)? <ServicesDirectory onNavigate={goTo} onLogin={onLogin} user={user}/> : page==='Property'? <PropertyMarketplace key={user?.id||'guest-property'} initialSearch={search} user={user} onLogin={onLogin} onSeller={openSeller} onNavigate={goTo} intent={categoryIntent.page==='Property'?categoryIntent:null}/> : page==='Delivery'? <DeliveryWorkspace key={user?.id||'guest-delivery'} user={user} onLogin={onLogin} onNavigate={goTo}/> : page==='Food'? <FoodMarketplace initialSearch={search} onNavigate={goTo} intent={categoryIntent.page==='Food'?categoryIntent:null}/> : page==='Shops'? <Storefronts user={user} onSeller={openSeller} onNavigate={goTo} onOpenStore={slug=>navigate(storefrontPath(slug))} search={search}/> : page==='Storefront'&&user? <StorefrontStudio key={'storefront-'+user.id} user={user} onLogin={onLogin} onNavigate={goTo}/> : page==='Inventory'&&user? <InventoryDashboard user={user} onNavigate={goTo}/> : page==='Promotions'&&user? <RevenueHub user={user} onNavigate={goTo}/> : page==='Notifications'&&user? <NotificationInbox user={user} onNavigate={goTo}/> : page==='Enquiries'&&user? <EnquiryInbox user={user}/> : page==='Cart'? <ProductCart loading={loading} loadError={loadError} onRefresh={loadProducts} lines={cartLines} products={products} now={now} onChange={changeCart} onNavigate={goTo}/> : page==='Orders'? <PurchasePlanner key={user?.id||'guest'} lines={cartLines} products={products} now={now} onNavigate={goTo}/> : page==='Revenue Operations'&&user? <RevenueOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Secure Operations'&&user? <SecureOperations key={user.id} user={user} onNavigate={goTo}/> : page==='History'&&user? <AccountHistory key={user.id} user={user} onNavigate={goTo}/> : page==='Digital Library'&&user? <DigitalLibrary key={user.id} user={user} onNavigate={goTo}/> : ['Accommodation Operations','Event Operations'].includes(page)&&user? <CapacityOperations key={page+user.id} kind={page==='Event Operations'?'event':'stay'} user={user} onNavigate={goTo}/> : workPageKinds[page]&&user? <WorkOperations key={page+user.id} kind={workPageKinds[page]} user={user} onNavigate={goTo}/> : page==='Order Centre'&&user? <ShopOrderCentre key={user.id} user={user} products={products} lines={cartLines} onNavigate={goTo}/> : page==='Food Operations'&&user? <FoodOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Delivery Operations'&&user? <DeliveryOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Workspace'&&user? <CustomerWorkspace onNavigate={goTo} recentProducts={recentProducts} onOpen={openProduct}/> : page==='Safety'? <SafetyWorkspace key={(user?.id??'guest')+(safetyTarget?.reference||'')} initialTarget={safetyTarget} user={user} onNavigate={goTo}/> : page==='Business'&&user? <BusinessWorkspace key={user.id} user={user} profile={profile} ready={featuresReady} onNavigate={navPost}/> : page==='Compare'? <CompareProducts items={comparisonProducts} onRemove={toggleCompare} onOpen={openProduct} onBrowse={()=>goTo('Explore')} formatMoney={money} now={now}/> : page === "Messages" ? (
+        ) : page==='Stays'? <AccommodationMarketplace key={`stays-${user?.id||'guest'}`} user={user} onLogin={onLogin} onNavigate={goTo} initialSearch={search} onOpenStay={slug=>navigate(stayPath(slug))}/> : page==='Logistics'? <BusinessServiceDirectory key={`${page}-${user?.id||'guest'}`} kind={page} user={user} initialSearch={search} onNavigate={goTo}/> : ['Agriculture','Digital'].includes(page)? <LocalVerticalMarketplace key={page} kind={page} user={user} initialSearch={search} onNavigate={goTo}/> : ['Events','Jobs','Services','Learning'].includes(page)? <ModuleMarketplace key={`${page}-${user?.id||'guest'}`} onNavigate={goTo} onActivity={recordDiscovery} kind={{Events:'event',Jobs:'job',Services:'service',Learning:'learning'}[page]} user={user} onLogin={onLogin} onSeller={openSeller} initialEntry={communityEntry} initialSearch={search}/> : ['Directory','More'].includes(page)? <ServicesDirectory onNavigate={goTo} onLogin={onLogin} user={user}/> : page==='Property'? <PropertyMarketplace key={user?.id||'guest-property'} initialSearch={search} user={user} onLogin={onLogin} onSeller={openSeller} onNavigate={goTo} intent={categoryIntent.page==='Property'?categoryIntent:null}/> : page==='Delivery'? <DeliveryWorkspace key={user?.id||'guest-delivery'} user={user} onLogin={onLogin} onNavigate={goTo}/> : page==='Food'? <FoodMarketplace initialSearch={search} onNavigate={goTo} intent={categoryIntent.page==='Food'?categoryIntent:null}/> : page==='Shops'? <Storefronts user={user} onSeller={openSeller} onNavigate={goTo} onOpenStore={slug=>navigate(storefrontPath(slug))} search={search}/> : page==='Storefront'&&user? <StorefrontStudio key={'storefront-'+user.id} user={user} onLogin={onLogin} onNavigate={goTo}/> : page==='Inventory'&&user? <InventoryDashboard user={user} onNavigate={goTo}/> : page==='Promotions'&&user? <RevenueHub user={user} onNavigate={goTo}/> : page==='Notifications'&&user? <NotificationInbox user={user} onNavigate={goTo}/> : page==='Enquiries'&&user? <EnquiryInbox user={user}/> : page==='Cart'? <ProductCart loading={loading} loadError={loadError} onRefresh={loadProducts} lines={cartLines} products={products} now={now} onChange={changeCart} onNavigate={goTo}/> : page==='Orders'? <PurchasePlanner key={user?.id||'guest'} lines={cartLines} products={products} now={now} onNavigate={goTo}/> : page==='Revenue Operations'&&user? <RevenueOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Secure Operations'&&user? <SecureOperations key={user.id} user={user} onNavigate={goTo}/> : page==='History'&&user? <AccountHistory key={user.id} user={user} onNavigate={goTo}/> : page==='Digital Library'&&user? <DigitalLibrary key={user.id} user={user} onNavigate={goTo}/> : ['Accommodation Operations','Event Operations'].includes(page)&&user? <CapacityOperations key={page+user.id} kind={page==='Event Operations'?'event':'stay'} user={user} onNavigate={goTo}/> : workPageKinds[page]&&user? <WorkOperations key={page+user.id} kind={workPageKinds[page]} user={user} onNavigate={goTo}/> : page==='Order Centre'&&user? <ShopOrderCentre key={user.id} user={user} products={products} lines={cartLines} onNavigate={goTo}/> : page==='Food Operations'&&user? <FoodOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Delivery Operations'&&user? <DeliveryOperations key={user.id} user={user} onNavigate={goTo}/> : page==='Workspace'&&user? <CustomerWorkspace onNavigate={goTo} recentProducts={recentProducts} onOpen={openProduct}/> : page==='Safety'? <SafetyWorkspace key={(user?.id??'guest')+(safetyTarget?.reference||'')} initialTarget={safetyTarget} user={user} onNavigate={goTo}/> : page==='Business'&&user? <BusinessWorkspace key={user.id} user={user} profile={profile} ready={featuresReady} identityReady={identityReady} onNavigate={navPost} onPostProduct={(organisationId,organisationName)=>startProductPost('',organisationId,organisationName)}/> : page==='Compare'? <CompareProducts items={comparisonProducts} onRemove={toggleCompare} onOpen={openProduct} onBrowse={()=>goTo('Explore')} formatMoney={money} now={now}/> : page === "Messages" ? (
           <Messages key={`${user?.id ?? "guest"}-${initialConversation ?? "inbox"}`} user={user} profile={profile} ready={featuresReady}
             initialConversation={initialConversation} initialDraft={initialDraft} unreadCounts={unreadMessages.byConversation} unreadRows={unreadMessages.rows}
             onOpenListing={product=>{setBackTo('Messages');openProduct(product);}} onOpenSeller={openSeller} onLogin={() => goTo("Profile")} />

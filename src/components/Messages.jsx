@@ -1,8 +1,10 @@
 import ReplyTemplates from './ReplyTemplates';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { supabase } from '../supabase';
+import { supabase, backendMode } from '../supabase';
 import { Icon, EmptyArt } from './Design';
 import MemberAvatar from './MemberAvatar';
+import { useCommunityImage } from '../lib/useCommunityImage';
+import { businessIdentitySupported, loadConversationBusinesses } from '../lib/businessIdentity';
 import {
   clockTime,
   conversationTime,
@@ -27,6 +29,15 @@ import { accountKind, accountLabel } from '../lib/messagingIdentity';
 import { loadPublicProfiles } from '../lib/publicProfiles';
 import { money, listingPhotos } from '../lib/listings';
 import { availability } from '../lib/availability';
+
+function BusinessAvatar({ path, name, size = 42, className = '' }) {
+  const url = useCommunityImage(path, 'business-media');
+  const initials = String(name || 'Business').split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'B';
+  return <span className={`member-avatar ${className}`.trim()}
+    style={{ width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.36)) }} aria-hidden="true">
+    {url ? <img src={url} alt="" loading="lazy" /> : <span>{initials}</span>}
+  </span>;
+}
 
 export default function Messages({
   user,
@@ -62,6 +73,8 @@ export default function Messages({
   // Registered public identities of everyone on the other side of a thread,
   // so conversation list, chat header and message bubbles show real names.
   const [profiles, setProfiles] = useState({});
+  const [businesses, setBusinesses] = useState({});
+  const [businessFilter, setBusinessFilter] = useState('all');
   const [preferences, setPreferences] = useState(() => ({
     master: loadMasterMute(),
     mutes: loadMutes(),
@@ -84,6 +97,7 @@ export default function Messages({
   // Public display name of a participant: the registered brand/public name for
   // business accounts, the chosen public name for personal accounts.
   const party = id => profiles[String(id)] || null;
+  const businessFor = id => businesses[String(id)] || null;
   const partyName = id => {
     const profile = party(id);
     if (profile) return publicMemberName(profile);
@@ -92,6 +106,11 @@ export default function Messages({
   const partyAvatar = id => party(id)?.avatar_path || '';
   const otherName = otherId ? partyName(otherId) : 'Conversation';
   const otherLabel = accountLabel(otherProfile);
+  const threadBusiness = conversation ? businessFor(conversation.id) : null;
+  const counterpartBusiness = threadBusiness && conversation?.buyer_id === user?.id ? threadBusiness : null;
+  const ownBusiness = threadBusiness && conversation?.seller_id === user?.id ? threadBusiness : null;
+  const displayName = counterpartBusiness?.name || otherName;
+  const displayLabel = counterpartBusiness ? 'Business account' : otherLabel;
   const selfName =
     String(selfProfile?.shop_name || '').trim() ||
     String(selfProfile?.username || '').trim() ||
@@ -155,6 +174,17 @@ export default function Messages({
       .catch(() => { if (active) setProfiles({}); });
     return () => { active = false; };
   }, [user, ready, otherKey]);
+
+  const businessKey = conversations.map(item => item.id).join(',');
+  useEffect(() => {
+    if (!user || !ready || !conversations.length || backendMode !== 'staging') { setBusinesses({}); return; }
+    let active = true;
+    businessIdentitySupported()
+      .then(supported => supported ? loadConversationBusinesses() : {})
+      .then(map => { if (active) setBusinesses(map || {}); })
+      .catch(() => { if (active) setBusinesses({}); });
+    return () => { active = false; };
+  }, [user, ready, businessKey]);
 
   useEffect(() => {
     if (!user || !ready) return;
@@ -346,8 +376,14 @@ export default function Messages({
   const conversationNames = {};
   for (const item of conversations) {
     const participant = item.seller_id === user.id ? item.buyer_id : item.seller_id;
-    conversationNames[item.id] = partyName(participant);
+    conversationNames[item.id] = [businessFor(item.id)?.name, partyName(participant)].filter(Boolean).join(' ');
   }
+  const businessOptions = [...new Map(Object.values(businesses)
+    .map(row => [String(row.organisation_id), row.name])).entries()]
+    .map(([id, name]) => ({ id, name }));
+  const visibleConversations = businessFilter === 'all'
+    ? conversations
+    : conversations.filter(item => String(businessFor(item.id)?.organisation_id || '') === businessFilter);
   return <section className="form-page"><div className="page-icon"><Icon name="message" size={25} /></div><span className="eyebrow">KEEP THE CONVERSATION GOING</span><h1>Your inbox.</h1>
     <div className="message-preferences">
       <span>{preferences.master ? 'Message alerts are off.' : 'Message alerts are on.'}</span>
@@ -358,22 +394,29 @@ export default function Messages({
     {error && <p role="alert">{error} <button onClick={() => setRefresh(value => value + 1)}>Retry</button></p>}
     <div className={`messages-layout ${selected ? 'thread-open' : ''}`}><aside aria-label="Conversations">
       <label>Find a conversation<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Name or product title" /></label>
+      {businessOptions.length > 1 && <div className="message-business-filter" role="group" aria-label="Filter conversations by business">
+        <button type="button" className="text-button" aria-pressed={businessFilter === 'all'} onClick={() => setBusinessFilter('all')}>All businesses</button>
+        {businessOptions.map(option => <button type="button" className="text-button" key={option.id} aria-pressed={businessFilter === option.id} onClick={() => setBusinessFilter(option.id)}>{option.name}</button>)}
+      </div>}
       {loading ? <p role="status">Loading conversations...</p> : !conversations.length && <p>No conversations yet.</p>}
-      {orderConversations(filterConversations(conversations, search, conversationNames), latest).map(item => {
+      {!loading && conversations.length > 0 && visibleConversations.length === 0 && <p>No conversations for this business yet.</p>}
+      {orderConversations(filterConversations(visibleConversations, search, conversationNames), latest).map(item => {
         const other = item.seller_id === user.id ? item.buyer_id : item.seller_id;
+        const business = businessFor(item.id);
+        const display = business?.name || partyName(other);
         const unread = unreadCounts[item.id] ?? 0;
         const last = latest[item.id];
         const preview = messagePreview(last, user.id) || item.listing_title || 'Start the conversation';
-        const kind = accountKind(party(other));
+        const kind = business ? 'business' : accountKind(party(other));
         return <button className={`conversation-button ${unread ? 'has-unread' : 'is-read'}`} key={item.id}
           disabled={sending} aria-pressed={selected === item.id}
-          aria-label={`${partyName(other)}${kind === 'business' ? ', business account' : kind === 'personal' ? ', personal account' : ''}${unread ? `, ${unread} unread` : ''}: ${preview}`}
+          aria-label={`${display}${kind === 'business' ? ', business account' : kind === 'personal' ? ', personal account' : ''}${unread ? `, ${unread} unread` : ''}: ${preview}`}
           onClick={() => openThread(item.id)}>
-          <MemberAvatar name={partyName(other)} path={partyAvatar(other)} size={42} className="conversation-avatar" />
+          {business ? <BusinessAvatar name={display} path={business.logo_path} size={42} className="conversation-avatar" /> : <MemberAvatar name={display} path={partyAvatar(other)} size={42} className="conversation-avatar" />}
           <span className="conversation-copy">
             <span className="conversation-top">
               <strong className="conversation-name">
-                <span className="conversation-name-text">{partyName(other)}</span>
+                <span className="conversation-name-text">{display}</span>
                 {kind === 'business' && <span className="conversation-kind">Business</span>}
               </strong>
               <time className="conversation-time" dateTime={last?.created_at || item.created_at}>
@@ -393,17 +436,18 @@ export default function Messages({
           <button type="button" className="thread-back" aria-label="Back to conversations" onClick={() => setSelected(null)}>
             <Icon name="arrow-left" size={18} />
           </button>
-          <MemberAvatar name={otherName} path={otherProfile?.avatar_path} size={40} className="thread-avatar" />
+          {counterpartBusiness ? <BusinessAvatar name={displayName} path={counterpartBusiness.logo_path} size={40} className="thread-avatar" /> : <MemberAvatar name={otherName} path={otherProfile?.avatar_path} size={40} className="thread-avatar" />}
           <div className="thread-identity">
             {otherId && onOpenSeller ? (
-              <button type="button" className="thread-name" title={`Open ${otherName}'s profile`}
-                onClick={() => onOpenSeller({ id: otherId, name: otherName })}>
-                {otherName}
+              <button type="button" className="thread-name" title={`Open ${displayName}'s profile`}
+                onClick={() => onOpenSeller({ id: otherId, name: displayName })}>
+                {displayName}
               </button>
             ) : (
-              <strong>{otherName}</strong>
+              <strong>{displayName}</strong>
             )}
-            {otherLabel && <small>{otherLabel}</small>}
+            {displayLabel && <small>{displayLabel}</small>}
+            {ownBusiness && <small className="thread-business">Replying as {ownBusiness.name}</small>}
           </div>
           <div className="thread-actions">
             {otherId && onOpenSeller && (

@@ -36,35 +36,38 @@ function StayCard({ stay, onOpen }) {
   );
 }
 
-function AdvancedStay({ stay, onError }) {
+function AdvancedStay({ stay, onError, operations = false }) {
   const [data, setData] = useState(blankAdvanced);
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [opsError, setOpsError] = useState('');
 
   useEffect(() => {
     let active = true;
     setData(current => ({ ...current, loading: true }));
+    setOpsError('');
+    const empty = Promise.resolve({ data: [], error: null });
     Promise.all([
       supabase.from('accommodation_units').select('*').eq('listing_id', stay.id).order('sort_order', { ascending: true }),
-      supabase.from('accommodation_bookings').select('*').eq('listing_id', stay.id).order('check_in', { ascending: true }),
-      supabase.from('accommodation_tasks').select('*').eq('listing_id', stay.id).order('created_at', { ascending: false }),
-      supabase.from('accommodation_staff').select('*').eq('listing_id', stay.id).order('created_at', { ascending: true }),
+      operations ? supabase.from('accommodation_bookings').select('*').eq('listing_id', stay.id).order('check_in', { ascending: true }) : empty,
+      operations ? supabase.from('accommodation_tasks').select('*').eq('listing_id', stay.id).order('created_at', { ascending: false }) : empty,
+      operations ? supabase.from('accommodation_staff').select('*').eq('listing_id', stay.id).order('created_at', { ascending: true }) : empty,
     ]).then(([units, bookings, tasks, staff]) => {
       if (!active) return;
-      if ([units, bookings, tasks, staff].some(result => result.error)) {
-        onError('Advanced records could not be loaded. Refresh before retrying.');
-        setData({ ...blankAdvanced, loading: false });
-        return;
-      }
+      if (units.error) onError('Rooms could not be loaded. Refresh before retrying.');
+      else if (operations && [bookings, tasks, staff].some(result => result.error)) setOpsError('Rooms loaded. Some booking or operations details could not be loaded.');
       setData({
-        units: units.data ?? [], bookings: bookings.data ?? [],
-        tasks: tasks.data ?? [], staff: staff.data ?? [], loading: false,
+        units: units.error ? [] : units.data ?? [],
+        bookings: bookings.error ? [] : bookings.data ?? [],
+        tasks: tasks.error ? [] : tasks.data ?? [],
+        staff: staff.error ? [] : staff.data ?? [],
+        loading: false,
       });
     }).catch(() => {
-      if (active) { onError('Advanced records could not be loaded.'); setData({ ...blankAdvanced, loading: false }); }
+      if (active) { onError('Rooms could not be loaded.'); setData({ ...blankAdvanced, loading: false }); }
     });
     return () => { active = false; };
-  }, [stay.id, revision, onError]);
+  }, [stay.id, revision, onError, operations]);
 
   function refresh() { setRevision(value => value + 1); }
 
@@ -120,20 +123,21 @@ function AdvancedStay({ stay, onError }) {
   return (
     <section className="stay-advanced">
       <div className="stay-advanced-head">
-        <div><span className="eyebrow">OPTIONAL ADVANCED MODE</span><h3>Units, bookings and operations</h3></div>
-        <span className="muted">{data.units.length} units · {data.bookings.length} bookings</span>
+        <div><span className="eyebrow">ROOMS</span><h3>Rooms and availability</h3></div>
+        <span className="muted">{data.units.length} {data.units.length === 1 ? 'room' : 'rooms'}{operations ? ` · ${data.bookings.length} bookings` : ''}</span>
       </div>
-      {data.loading && <p role="status">Loading advanced records…</p>}
+      {data.loading && <p role="status">Loading rooms…</p>}
+      {opsError && <p role="status" className="muted">{opsError}</p>}
 
-      <div className="stay-report">
-        <span><strong>{data.units.filter(unit => unit.status === 'active').length}</strong><small>active units</small></span>
+      {operations && <div className="stay-report">
+        <span><strong>{data.units.filter(unit => unit.status === 'active').length}</strong><small>active rooms</small></span>
         <span><strong>{data.bookings.filter(booking => ['confirmed', 'checked_in'].includes(booking.status)).length}</strong><small>confirmed stays</small></span>
         <span><strong>{data.tasks.filter(task => task.status !== 'done').length}</strong><small>open tasks</small></span>
         <span><strong>{data.staff.filter(member => member.active).length}</strong><small>staff with access</small></span>
-      </div>
+      </div>}
 
       <details className="stay-advanced-panel" open>
-        <summary>Rooms and units <span className="muted">({data.units.length})</span></summary>
+        <summary>Rooms <span className="muted">({data.units.length})</span></summary>
         <div className="stay-advanced-list">
           {data.units.map(unit => (
             <article className="stay-advanced-row" key={unit.id}>
@@ -141,20 +145,23 @@ function AdvancedStay({ stay, onError }) {
               <button type="button" className="text-button" disabled={busy} onClick={() => run(() => supabase.rpc('delete_accommodation_unit', { p_unit: unit.id }))}>Remove</button>
             </article>
           ))}
-          {!data.units.length && <p className="muted">No units yet. A simple whole-place listing does not need one.</p>}
+          {!data.units.length && <p className="muted">No rooms yet. A whole-place listing does not need one. Add each room, suite or whole-place option guests can choose.</p>}
         </div>
         <form className="module-form stay-inline-form" onSubmit={addUnit}>
-          <label>Unit name<input name="name" required minLength={2} maxLength={120} placeholder="e.g. Garden room 1" /></label>
+          <label>Room name<input name="name" required minLength={2} maxLength={120} placeholder="e.g. Garden room 1" /></label>
           <label>Type<select name="unit_type" defaultValue="room"><option value="room">Room</option><option value="suite">Suite</option><option value="apartment">Apartment</option><option value="bed">Bed</option><option value="whole_property">Whole property</option><option value="pitch">Pitch</option></select></label>
           <div className="form-columns">
             <label>Capacity<input name="capacity" type="number" min="1" max="30" defaultValue="1" /></label>
             <label>Price (ZMW)<input name="price" type="number" min="0" step="0.01" required /></label>
             <label>Period<select name="price_period" defaultValue="night">{pricePeriods.map(item => <option value={item.value} key={item.value}>{item.label}</option>)}</select></label>
           </div>
-          <button className="secondary-button" disabled={busy}>Add unit</button>
+          <button className="secondary-button" disabled={busy}>Add room</button>
         </form>
       </details>
 
+      {!operations && <p className="muted">Bookings, maintenance and staff are off. Tick advanced operations in the form above when you need them.</p>}
+
+      {operations && <>
       <details className="stay-advanced-panel">
         <summary>Bookings and check-in <span className="muted">({data.bookings.length})</span></summary>
         <div className="stay-advanced-list">
@@ -171,7 +178,7 @@ function AdvancedStay({ stay, onError }) {
         <form className="module-form stay-inline-form" onSubmit={addBooking}>
           <label>Guest name<input name="guest_name" required minLength={2} maxLength={120} /></label>
           <label>Guest phone<input name="guest_phone" maxLength={40} placeholder="+260…" /></label>
-          <label>Unit (optional)<select name="unit_id" defaultValue=""><option value="">Whole place / not assigned</option>{data.units.map(unit => <option value={unit.id} key={unit.id}>{unit.name}</option>)}</select></label>
+          <label>Room (optional)<select name="unit_id" defaultValue=""><option value="">Whole place / not assigned</option>{data.units.map(unit => <option value={unit.id} key={unit.id}>{unit.name}</option>)}</select></label>
           <div className="form-columns">
             <label>Check-in<input name="check_in" type="date" required /></label>
             <label>Check-out<input name="check_out" type="date" required /></label>
@@ -221,6 +228,7 @@ function AdvancedStay({ stay, onError }) {
           <button className="secondary-button" disabled={busy}>Add staff member</button>
         </form>
       </details>
+      </>}
     </section>
   );
 }
@@ -351,7 +359,7 @@ export default function AccommodationMarketplace({ user, onLogin, onNavigate, in
       <header className="vertical-hero stay-hero">
         <span className="eyebrow">ZAMNEXUS ACCOMMODATION</span>
         <h1>Find a place to stay.</h1>
-        <p>Houses, apartments, holiday homes, cottages and rooms let directly by local hosts. Publish one place in minutes; advanced room management is optional.</p>
+        <p>Houses, apartments, holiday homes, cottages and rooms let directly by local hosts. Publish one place in minutes and add individual rooms whenever you need them.</p>
         <div className="listing-actions">
           <button className="primary-button" onClick={() => user ? openEditor() : onLogin?.({ action: 'publish', label: 'list your accommodation' })}>
             {user ? 'List your place' : 'Sign in to list your place'}
@@ -362,7 +370,7 @@ export default function AccommodationMarketplace({ user, onLogin, onNavigate, in
 
       {capability.loading && <p role="status">Checking accommodation availability…</p>}
       {!capability.loading && !capability.ready && (
-        <div className="setup-notice"><strong>Accommodation is not open yet</strong><p>The accommodation backend is not available on this deployment. Stay browsing and publishing will open after it is enabled.</p></div>
+        <div className="stay-unavailable"><strong>Accommodation is not open yet</strong><p>The accommodation backend is not available on this deployment. Stay browsing and publishing will open after it is enabled.</p></div>
       )}
 
       {error && <p role="alert">{error}</p>}
@@ -456,16 +464,16 @@ export default function AccommodationMarketplace({ user, onLogin, onNavigate, in
               <label>Preferred contact<select name="contact_method" defaultValue={existing?.contact_method || 'message'}>{contactMethods.map(item => <option value={item.value} key={item.value}>{item.label}</option>)}</select></label>
             </div>
 
-            <label className="consent-row"><input type="checkbox" checked={advancedOn} onChange={event => setAdvancedOn(event.target.checked)} /> Enable optional advanced property management (rooms, units, bookings, maintenance, staff)</label>
-            <p className="muted">The public link never changes when advanced mode is enabled. Your details and photos stay on the same listing.</p>
+            <label className="consent-row"><input type="checkbox" checked={advancedOn} onChange={event => setAdvancedOn(event.target.checked)} /> Also manage bookings, maintenance and staff</label>
+            <p className="muted">Rooms and their prices are always available above. The public link never changes when you turn on advanced operations.</p>
 
             <div className="listing-actions">
               <button className="primary-button" disabled={busy || uploading}>{busy ? 'Saving…' : existing ? 'Save changes' : 'Save place'}</button>
               <button type="button" className="text-button" onClick={closeEditor}>Cancel</button>
             </div>
           </form>
-          {advancedOn && existing?.id && <AdvancedStay stay={existing} onError={setError} />}
-          {advancedOn && !existing?.id && <p className="muted">Save this place once, then advanced units and bookings become available here.</p>}
+          {existing?.id && <AdvancedStay stay={existing} operations={advancedOn} onError={setError} />}
+          {!existing?.id && <p className="muted">Save this place once, then add rooms and availability here.</p>}
         </section>
       )}
 

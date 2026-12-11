@@ -12,9 +12,11 @@ import {
 const emptyForm = {type: 'shop'};
 const formNouns = {shop: 'your shop', workplace: 'your workplace', personal: 'your personal seller profile'};
 
-export default function BusinessSetup({user,onNavigate}){
+export default function BusinessSetup({user,onNavigate,organisations:provided,onChanged,onEditOpened,showList=true,editId=''}){
   const repository=useMemo(()=>createBusinessRepository(supabase,backendMode,user),[user]);
-  const [rows,setRows]=useState(null);
+  const controlled=provided!==undefined;
+  const [loadedRows,setLoadedRows]=useState(null);
+  const rows=controlled?provided:loadedRows;
   const [form,setForm]=useState(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -22,13 +24,21 @@ export default function BusinessSetup({user,onNavigate}){
   const [revision,setRevision]=useState(0);
 
   useEffect(()=>{
-    if(!user?.id)return;
+    if(controlled||!user?.id)return;
     let active=true;
     repository.load()
-      .then(value=>{if(active){setRows(value.organisations);setError('');}})
-      .catch(()=>{if(active){setRows([]);setError('Saved businesses could not be loaded. Nothing has changed; reload when the connection is back.');}});
+      .then(value=>{if(active){setLoadedRows(value.organisations);setError('');}})
+      .catch(()=>{if(active){setLoadedRows([]);setError('Saved businesses could not be loaded. Nothing has changed; reload when the connection is back.');}});
     return()=>{active=false;};
-  },[repository,revision,user]);
+  },[controlled,repository,revision,user]);
+
+  useEffect(()=>{
+    if(!editId||!rows)return;
+    const row=rows.find(item=>item.id===editId);
+    if(!row)return;
+    setForm({...emptyForm,type:businessTypeForKind(row.kind).key,record:row});
+    onEditOpened?.();
+  },[editId,rows,onEditOpened]);
 
   if(!user)return <section className="business-setup"><h2>Shops and workplaces</h2><p>Sign in to create a shop or a workplace.</p><button className="primary-button" onClick={()=>onNavigate?.('Sign In')}>Sign in</button></section>;
 
@@ -51,7 +61,8 @@ export default function BusinessSetup({user,onNavigate}){
       await repository.saveOrganisation(setupValues(values),form.record?.id,path);
       setNotice(form.record?'Changes saved. Your business stays a draft until an administrator approves it.':'Saved. Your business is a draft until an administrator approves it.');
       setForm(null);
-      setRevision(value=>value+1);
+      onChanged?.();
+      if(!controlled)setRevision(value=>value+1);
     }catch(failure){
       setError(failure.message||'The business could not be saved. Your text is still in the form; try again.');
     }finally{
@@ -74,7 +85,7 @@ export default function BusinessSetup({user,onNavigate}){
           <button className="primary-button" disabled={busy||!savingOpen} onClick={()=>start(type.key)}>{type.cta}</button>
         </article>)}
       </div>
-      <h3>Your businesses</h3>
+      {showList&&<><h3>Your businesses</h3>
       {rows===null?<p role="status">Loading your businesses…</p>:rows.length===0?<p className="muted">Nothing created yet. Choose a shop or a workplace above to begin.</p>:
         <div className="business-draft-list">{rows.map(row=>{
           const type=businessTypeForKind(row.kind);
@@ -89,6 +100,7 @@ export default function BusinessSetup({user,onNavigate}){
             <button className="secondary-button" disabled={busy||!savingOpen} onClick={()=>edit(row)}>Edit details</button>
           </article>;
         })}</div>}
+      </>}
     </>}
 
     {form&&<form className="module-form form-page business-setup-form" onSubmit={save}>

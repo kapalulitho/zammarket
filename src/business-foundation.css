@@ -45,3 +45,30 @@
 .shop-badge{display:inline-block;margin-top:8px;font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
 .shop-badge-live{border-color:var(--blue);color:var(--blue)}
 .shop-card .verification-chip{margin-top:6px}
+
+.business-hub-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.business-hub-head h1{margin:2px 0 6px}
+.business-hub-head p{margin:0}
+.business-hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin:16px 0 26px}
+.business-hub-card{border:1px solid var(--border);border-radius:16px;padding:16px;background:var(--surface,#fff);display:flex;flex-direction:column;gap:10px;min-width:0}
+.business-hub-card-head{display:flex;gap:12px;align-items:center;min-width:0}
+.business-hub-card-head h2{font-size:17px;margin:0;overflow-wrap:anywhere}
+.business-hub-card-head p{font-size:12px;color:var(--muted);margin:2px 0 0}
+.business-hub-logo{width:46px;height:46px;border-radius:12px;background:var(--surface-2,#eef1f5);display:grid;place-items:center;overflow:hidden;flex:none;font-weight:700;font-size:15px;color:var(--muted)}
+.business-hub-logo img{width:100%;height:100%;object-fit:cover}
+.business-hub-description{font-size:13px;color:var(--muted);margin:0}
+.business-hub-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+.business-state{border:1px solid var(--border);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:650}
+.business-state-live{border-color:#2f7d4f;color:#2f7d4f}
+.business-hub-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.business-hub-account{margin:18px 0}
+.business-workspace-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0 8px}
+.business-workspace-head>div{flex:1;min-width:200px}
+.business-workspace-head h1{margin:0 0 4px}
+.business-workspace-head p{margin:0}
+.business-section-title{font-size:15px;margin:20px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+@media(max-width:760px){.business-hub-grid{grid-template-columns:1fr}.business-hub-actions .primary-button,.business-hub-actions .secondary-button{flex:1}}
+
+.message-business-filter{display:flex;flex-wrap:wrap;gap:4px 10px;margin:2px 0 10px}
+.message-business-filter button[aria-pressed="true"]{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.thread-business{display:block;color:var(--muted);margin-top:2px}

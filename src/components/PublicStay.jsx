@@ -7,9 +7,10 @@ import {
   pricePeriodLabel, unitTypeLabel, stayError,
 } from '../lib/accommodation';
 
-export default function PublicStay({ slug, user, onLogin, onNavigate, onConversation }) {
+export default function PublicStay({ slug, user, onLogin, onNavigate, onConversation, onOpenStay }) {
   const [stay, setStay] = useState(null);
   const [units, setUnits] = useState([]);
+  const [moreStays, setMoreStays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activePhoto, setActivePhoto] = useState(0);
@@ -18,13 +19,19 @@ export default function PublicStay({ slug, user, onLogin, onNavigate, onConversa
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setError(''); setStay(null); setUnits([]); setActivePhoto(0);
+    setLoading(true); setError(''); setStay(null); setUnits([]); setMoreStays([]); setActivePhoto(0);
     supabase.from('public_accommodation_listings').select('*').eq('slug', slug).maybeSingle()
       .then(async ({ data, error: failure }) => {
         if (!active) return;
         if (failure) throw failure;
         if (!data) { setError('This place is no longer available.'); return; }
         setStay(data);
+        if (data.city) {
+          supabase.from('public_accommodation_listings')
+            .select('id, slug, title, city, area, province, photos, price, price_period, property_type')
+            .eq('city', data.city).neq('id', data.id).limit(3)
+            .then(({ data: rows }) => { if (active) setMoreStays(rows ?? []); });
+        }
         if (data.has_units) {
           const { data: rows, error: unitsError } = await supabase.from('public_accommodation_units').select('*').eq('listing_id', data.id).order('sort_order', { ascending: true });
           if (!active) return;
@@ -145,6 +152,26 @@ export default function PublicStay({ slug, user, onLogin, onNavigate, onConversa
                   <span className="muted">{unitTypeLabel(unit.unit_type)} · {unit.capacity} guests{unit.floor ? ` · floor ${unit.floor}` : ''}{unit.section ? ` · ${unit.section}` : ''}</span>
                   <span className="stay-price">{money(unit.price)} {pricePeriodLabel(unit.price_period)}</span>
                   {Array.isArray(unit.amenities) && unit.amenities.length > 0 && <small>{unit.amenities.slice(0, 4).join(' · ')}</small>}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {moreStays.length > 0 && (
+        <section className="stay-units stay-more">
+          <h2>More places in {stay.city}</h2>
+          <p className="muted">Other published stays in the same city.</p>
+          <div className="stay-unit-grid">
+            {moreStays.map(row => (
+              <article className="stay-unit" key={row.id}>
+                {Array.isArray(row.photos) && row.photos[0] && <img src={row.photos[0]} alt="" loading="lazy" />}
+                <div>
+                  <strong>{row.title}</strong>
+                  <span className="muted">{stayPlace(row)}</span>
+                  <span className="stay-price">{stayPriceLabel(row)}</span>
+                  <button type="button" className="text-button" onClick={() => onOpenStay?.(row.slug)}>View place</button>
                 </div>
               </article>
             ))}
