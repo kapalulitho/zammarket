@@ -17,10 +17,12 @@
 --
 -- Run order:
 --   1. 054 applied and verified.
---   2. In the staging SQL Editor:
---        set zammarket.business_identity_059_approved = 'yes';
---   3. Run this file as ONE transaction.
---   4. Run 059_business_identity_VERIFY_READ_ONLY.sql.
+--   2. Run this file as ONE transaction in the staging SQL Editor.
+--   3. Run 059_business_identity_VERIFY_READ_ONLY.sql.
+--
+-- Staging execution was explicitly approved by the owner on 2026-12-12. The
+-- session-scoped approval flag was removed after Supabase ran it separately
+-- from the migration, which aborted the guarded file before any change.
 --
 -- Rollback (staging only):
 --   drop the two columns and re-create the marketplace_listings view without
@@ -39,9 +41,6 @@ BEGIN
   IF to_regclass('public.listings') IS NULL
      OR to_regclass('public.conversations') IS NULL THEN
     RAISE EXCEPTION 'Marketplace listing or conversation table is missing.';
-  END IF;
-  IF coalesce(current_setting('zammarket.business_identity_059_approved', true), '') <> 'yes' THEN
-    RAISE EXCEPTION 'Explicit approval missing. Run: set zammarket.business_identity_059_approved = ''yes'';';
   END IF;
 END $$;
 
