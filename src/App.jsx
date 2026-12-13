@@ -44,6 +44,7 @@ import {desktopNavigation,moreNavigation,zambiaProvinces} from './config/platfor
 import useUnreadMessages from './lib/useUnreadMessages';
 import {businessIdentitySupported} from './lib/businessIdentity';
 import ThemeControl from './components/ThemeControl';
+import SearchScopeMenu from './components/SearchScopeMenu';
 import InstallApp from './components/InstallApp';
 import ProductCard from './components/ProductCard';
 import MessageToast from './components/MessageToast';
@@ -619,6 +620,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
   }
 
   const filtersActive = Boolean(search.trim() || category !== 'All Items' || locationFilter || conditionFilter || minPrice !== '' || maxPrice !== '' || statusFilter !== 'all');
+  const searchScopeOptions = [['current','Here'],['Shops','Businesses'],...marketplaceSections];
 
   return (
     <div className={`app-shell ${compareIds.length?'has-comparison':''}`}>
@@ -630,7 +632,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
         </button>
 
         <div className="header-search">
-          <select className="search-section-select" aria-label="Search section" value={searchScope} onChange={event=>setSearchScope(event.target.value)}><option value="current">Here</option><option value="Shops">Businesses</option>{marketplaceSections.map(([label,target])=><option key={target} value={target}>{label}</option>)}</select>
+          <SearchScopeMenu value={searchScope} options={searchScopeOptions} onChange={setSearchScope}/>
           <input
             onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();submitSectionSearch();}}} aria-label="Search products, services, jobs"
             placeholder="Search ZamNexus"
