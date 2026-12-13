@@ -84,3 +84,14 @@
 .search-scope-panel button.is-active{font-weight:650;color:var(--navy,#101c32)}
 .search-scope-panel button svg{flex-shrink:0;color:var(--navy,#101c32)}
 @media(max-width:760px){.search-scope{max-width:92px}.search-scope-trigger{max-width:92px;padding:0 6px;font-size:11px}.search-scope-panel{width:min(260px,calc(100vw - 24px))}}
+
+/* Two-choice availability: segmented buttons instead of a dropdown. */
+.availability-field{border:0;padding:0;margin:0;min-width:0}
+.availability-field legend{font-size:13px;font-weight:600;color:var(--text,#1d2128);margin-bottom:6px;padding:0}
+.availability-choice{display:flex;gap:8px;flex-wrap:wrap}
+.availability-choice label{position:relative;display:inline-flex;min-width:0}
+.availability-choice input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.availability-choice span{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 15px;border:1px solid var(--border,#e4dccd);border-radius:12px;background:var(--surface,#fff);color:var(--text,#1d2128);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.availability-choice label.is-active span{border-color:var(--gold,#c2a25d);background:var(--gold-wash,#f6efdf);color:var(--navy,#121e33)}
+.availability-choice input:focus-visible+span{outline:2px solid var(--navy,#121e33);outline-offset:2px}
+@media(max-width:420px){.availability-choice label{flex:1}.availability-choice span{width:100%;padding:0 10px;font-size:12px}}

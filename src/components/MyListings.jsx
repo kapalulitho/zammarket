@@ -3,6 +3,7 @@ import { supabase } from '../supabase';
 import { Icon, EmptyArt } from './Design';
 import { availability, availabilityLabel } from '../lib/availability';
 import { money, listingPhotos } from '../lib/listings';
+import AvailabilityChoice from './AvailabilityChoice';
 import { listingEditInput, ownedListing } from '../lib/listingManagement';
 
 const STATUS_OPTIONS = ['Available', 'Coming Soon', 'Sold', 'Temporarily Unavailable'];
@@ -404,22 +405,18 @@ export default function MyListings({ user, ready, now, onChanged, onNavigate, on
                     />
                   </label>
 
-                  <label>
-                    Availability
-                    <select
-                      name="availability"
-                      defaultValue={item.available_from ? 'date' : 'now'}
-                      onChange={event =>
+                  <fieldset className="availability-field">
+                    <legend>Availability</legend>
+                    <AvailabilityChoice
+                      value={(editing.dateSelected ?? !!item.available_from) ? 'date' : 'now'}
+                      onChange={option =>
                         setEditing({
                           ...editing,
-                          dateSelected: event.target.value === 'date',
+                          dateSelected: option === 'date',
                         })
                       }
-                    >
-                      <option value="now">Available Now</option>
-                      <option value="date">Available From a Selected Date</option>
-                    </select>
-                  </label>
+                    />
+                  </fieldset>
 
                   {(editing.dateSelected ?? !!item.available_from) && (
                     <label>

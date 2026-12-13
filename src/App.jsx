@@ -50,6 +50,7 @@ import ProductCard from './components/ProductCard';
 import MessageToast from './components/MessageToast';
 import AccountStateBanner from './components/AccountStateBanner';
 import ZambiaLocationFields from './components/ZambiaLocationFields';
+import AvailabilityChoice from './components/AvailabilityChoice';
 import {HomeDestinations,LocalBusinessPreview} from './components/HomeDiscovery';
 import HomeHero,{TrustStrip} from './components/HomeHero';
 import ProductGallery from './components/ProductGallery';
@@ -885,9 +886,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
                 Description
                 <textarea required maxLength={10000} name="description" rows="4" placeholder="Describe your item..." />
               </label>{featuresReady && <>
-                <label>Availability<select name="availability" value={availabilityMode} onChange={event => setAvailabilityMode(event.target.value)}>
-                  <option value="now">Available Now</option><option value="date">Available From a Selected Date</option>
-                </select></label>
+                <fieldset className="availability-field"><legend>Availability</legend><AvailabilityChoice value={availabilityMode} onChange={setAvailabilityMode}/></fieldset>
                 {availabilityMode === "date" && <label>Available from (Zambia date)<input required name="available_from" type="date" /></label>}
                 
               </>}</div>
