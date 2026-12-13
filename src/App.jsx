@@ -1,4 +1,5 @@
 import FilterPanel from './components/FilterPanel';
+import LocationFilter from './components/LocationFilter';
 import PostChooser from './components/PostChooser';
 import {parseSmartSearch,smartMatches} from './lib/smartSearch';
 import {campusNames} from './lib/campuses';
@@ -408,6 +409,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
   const recentProducts=recentIds.map(id=>products.find(item=>String(item.id)===id)).filter(Boolean);
   const comparisonProducts=compareIds.map(id=>products.find(item=>String(item.id)===id)).filter(Boolean);
   const conditions=[...new Set(products.map(item=>item.condition).filter(Boolean))];
+  const locationOptions=useMemo(()=>[...new Set([...zambiaProvinces,...products.map(item=>item.location).filter(Boolean)])].sort((a,b)=>a.localeCompare(b)),[products]);
   const priceRangeInvalid=[minPrice,maxPrice].some(value=>value!==''&&(!Number.isFinite(Number(value))||Number(value)<0))||(minPrice!==''&&maxPrice!==''&&Number(minPrice)>Number(maxPrice));
   function clearSectionSearch(){setSearch('');window.dispatchEvent(new CustomEvent('zammarket-section-search',{detail:{page:searchPage('current',page),text:''}}));}
   // After a search, bring the results into view automatically so nobody has to scroll to find them.
@@ -954,8 +956,8 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
                 <label>Availability<select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
                   <option value="all">All statuses</option>{["Available","Coming Soon","Temporarily Unavailable","Sold"].map(value => <option key={value}>{value}</option>)}
                 </select></label>
-                <label>Location<input list="market-locations" value={locationFilter} onChange={event => setLocationFilter(event.target.value)} placeholder="Choose or enter a town" /></label>
-              </div></FilterPanel><datalist id="market-locations">{[...new Set([...zambiaProvinces,...products.map(item=>item.location).filter(Boolean)])].sort().map(location=><option key={location} value={location}/>)}</datalist>
+                <label>Location<LocationFilter value={locationFilter} onChange={setLocationFilter} locations={locationOptions} /></label>
+              </div></FilterPanel>
               <details className="advanced-filters"><summary>More filters</summary><div className="advanced-filter-fields"><label>Minimum price (ZMW)<input type="number" min="0" step="0.01" value={minPrice} onChange={event=>setMinPrice(event.target.value)}/></label><label>Maximum price (ZMW)<input type="number" min="0" step="0.01" value={maxPrice} onChange={event=>setMaxPrice(event.target.value)}/></label><label>Condition<select value={conditionFilter} onChange={event=>setConditionFilter(event.target.value)}><option value="">Any condition</option>{conditions.map(value=><option key={value}>{value}</option>)}</select></label><button className="text-button" onClick={clearFilters}>Reset filters</button></div>{priceRangeInvalid&&<p role="alert">Enter prices of zero or more, with minimum no greater than maximum.</p>}</details>
               {locationFilter&&<p className="muted">Showing matching locations for “{locationFilter}”. Results use seller-provided locations, not measured distance.</p>}
               {loading || (page==='Saved'&&likesLoading) ? <ListingSkeletons /> : loadError || (page==='Saved'&&likesError) ? (
