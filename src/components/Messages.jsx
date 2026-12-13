@@ -511,8 +511,9 @@ export default function Messages({
         <div className="message-history" role="log" aria-label="Conversation messages" aria-live="polite" ref={historyRef}>
           {messages.map((message, index) => {
             const mine = message.sender_id === user.id;
-            const name = mine ? selfName : partyName(message.sender_id);
-            const avatar = mine ? selfProfile?.avatar_path : partyAvatar(message.sender_id);
+            const senderBusiness = mine ? ownBusiness : counterpartBusiness;
+            const name = senderBusiness?.name || (mine ? selfName : partyName(message.sender_id));
+            const avatar = senderBusiness ? '' : (mine ? selfProfile?.avatar_path : partyAvatar(message.sender_id));
             const previous = messages[index - 1];
             const showDay = !previous || dayLabel(previous.created_at) !== dayLabel(message.created_at);
             const showNew = firstNewId !== null && String(message.id) === String(firstNewId);
@@ -520,7 +521,9 @@ export default function Messages({
               {showDay && <div className="message-day" role="separator"><span>{dayLabel(message.created_at)}</span></div>}
               {showNew && <div className="message-new" role="separator"><span>New messages</span></div>}
               <div className={`message ${mine ? 'mine' : 'theirs'}`}>
-                <MemberAvatar name={name} path={avatar} size={28} className="message-avatar" />
+                {senderBusiness
+                  ? <BusinessAvatar name={name} path={senderBusiness.logo_path} size={28} className="message-avatar" />
+                  : <MemberAvatar name={name} path={avatar} size={28} className="message-avatar" />}
                 <div className="message-stack">
                   {!mine && <span className="message-sender">{name}</span>}
                   <div className="message-bubble">{message.body}</div>
