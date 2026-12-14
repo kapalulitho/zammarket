@@ -11,6 +11,7 @@ import {
   isPublic,
 } from '../src/lib/businessSetup.js';
 import {businessPlanInput} from '../src/lib/businessFoundation.js';
+import {defaultServiceType, serviceTypeForOrg, serviceTypeLabel, serviceTypes} from '../src/lib/serviceTypes.js';
 
 const databaseKinds = ['personal', 'small_business', 'company'];
 
@@ -84,6 +85,34 @@ test('nothing created here is public until it is published', () => {
   assert.equal(isPublic({status: 'draft'}), false);
   assert.equal(isPublic({status: 'published'}), true);
   assert.equal(isPublic(null), false);
+});
+
+test('every dashboard choice maps to a stored service type', () => {
+  const stored = serviceTypes.map(type => type.key);
+  assert.deepEqual(stored, ['shop', 'restaurant', 'accommodation', 'services', 'other']);
+  for (const key of stored) assert.equal(serviceTypeForOrg({service_type: key, kind: 'small_business'}), key);
+  assert.equal(serviceTypeForOrg({kind: 'small_business'}), 'shop');
+  assert.equal(serviceTypeForOrg({kind: 'company'}), 'services');
+  assert.equal(serviceTypeForOrg({kind: 'personal'}), '');
+  assert.equal(defaultServiceType('small_business'), 'shop');
+  assert.equal(serviceTypeLabel('restaurant'), 'Restaurant & food');
+  assert.equal(serviceTypeLabel('', 'Personal seller'), 'Personal seller');
+});
+
+test('a business payload keeps a valid dashboard and clears it for personal sellers', () => {
+  const base = {
+    type: 'shop',
+    name: 'Chilenje Kitchen',
+    description: 'Simple meals prepared for collection in Chilenje.',
+    location: 'Lusaka, Chilenje',
+  };
+  const restaurant = businessPlanInput(setupValues({...base, service_type: 'restaurant'}), '');
+  assert.equal(restaurant.kind, 'small_business');
+  assert.equal(restaurant.service_type, 'restaurant');
+  assert.throws(() => businessPlanInput(setupValues({...base, service_type: 'hotel'}), ''), /business dashboard/);
+  const personal = businessPlanInput(setupValues({...base, type: 'personal', service_type: 'shop'}), '');
+  assert.equal(personal.kind, 'personal');
+  assert.equal(personal.service_type, null);
 });
 
 test('people are shown plain review language, never raw enum values', () => {

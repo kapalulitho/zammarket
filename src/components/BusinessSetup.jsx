@@ -8,8 +8,9 @@ import {
   verificationLabel,
   setupValues,
 } from '../lib/businessSetup';
+import {defaultServiceType, serviceTypes, serviceTypeLabel} from '../lib/serviceTypes';
 
-const emptyForm = {type: 'shop'};
+const emptyForm = {type: 'shop', service_type: 'shop'};
 const formNouns = {shop: 'your shop', workplace: 'your workplace', personal: 'your personal seller profile'};
 
 export default function BusinessSetup({user,onNavigate,organisations:provided,onChanged,onEditOpened,showList=true,editId=''}){
@@ -36,7 +37,7 @@ export default function BusinessSetup({user,onNavigate,organisations:provided,on
     if(!editId||!rows)return;
     const row=rows.find(item=>item.id===editId);
     if(!row)return;
-    setForm({...emptyForm,type:businessTypeForKind(row.kind).key,record:row});
+    setForm({...emptyForm,type:businessTypeForKind(row.kind).key,service_type:row.service_type||defaultServiceType(row.kind),record:row});
     onEditOpened?.();
   },[editId,rows,onEditOpened]);
 
@@ -44,8 +45,8 @@ export default function BusinessSetup({user,onNavigate,organisations:provided,on
 
   const savingOpen=backendMode==='staging';
 
-  function start(type){setError('');setNotice('');setForm({...emptyForm,type});}
-  function edit(row){setError('');setNotice('');setForm({type:businessTypeForKind(row.kind).key,record:row});}
+  function start(type){setError('');setNotice('');const kind=businessTypes.find(item=>item.key===type)?.kind;setForm({...emptyForm,type,service_type:defaultServiceType(kind)});}
+  function edit(row){setError('');setNotice('');setForm({type:businessTypeForKind(row.kind).key,service_type:row.service_type||defaultServiceType(row.kind),record:row});}
   function cancel(){setForm(null);}
 
   async function save(event){
@@ -53,6 +54,7 @@ export default function BusinessSetup({user,onNavigate,organisations:provided,on
     if(busy)return;
     const element=event.currentTarget;
     const values=Object.fromEntries(new FormData(element));
+    if(form.type!=='personal'&&!values.service_type){setError('Choose the business dashboard.');return;}
     for(const key of ['show_location','show_phone','show_whatsapp','show_public_email'])values[key]=values[key]==='on';
     setBusy(true);setError('');setNotice('');
     try{
@@ -89,10 +91,11 @@ export default function BusinessSetup({user,onNavigate,organisations:provided,on
       {rows===null?<p role="status">Loading your businesses…</p>:rows.length===0?<p className="muted">Nothing created yet. Choose a shop or a workplace above to begin.</p>:
         <div className="business-draft-list">{rows.map(row=>{
           const type=businessTypeForKind(row.kind);
+          const dashboard=serviceTypeLabel(row.service_type,type.label);
           return <article className="business-draft-card" key={row.id}>
             <header>
               <h4>{row.name}</h4>
-              <span className="business-draft-type">{type.label}</span>
+              <span className="business-draft-type">{dashboard}</span>
             </header>
             <p className="business-draft-meta">{row.location||'No town yet'} · {statusLabel(row.status)}</p>
             <p className="business-draft-meta">{verificationLabel(row.verification_state)}</p>
@@ -107,10 +110,17 @@ export default function BusinessSetup({user,onNavigate,organisations:provided,on
       <h3>{form.record?'Edit':'Create'} {formNouns[form.type]??'your business'}</h3>
       {form.record&&<p className="muted">You are editing an existing draft. Saving keeps its current review status.</p>}
       <label>What are you creating?
-        <select name="type" defaultValue={form.type} onChange={event=>setForm(current=>({...current,type:event.target.value}))}>
+        <select name="type" value={form.type} onChange={event=>{const type=event.target.value;const kind=businessTypes.find(item=>item.key===type)?.kind;setForm(current=>({...current,type,service_type:defaultServiceType(kind)}));}}>
           {businessTypes.map(type=><option key={type.key} value={type.key}>{type.label}</option>)}
         </select>
       </label>
+      {form.type!=='personal'&&<label>What best describes this business?
+        <select name="service_type" value={form.service_type||''} onChange={event=>setForm(current=>({...current,service_type:event.target.value}))} required>
+          <option value="">Choose a dashboard</option>
+          {serviceTypes.map(type=><option key={type.key} value={type.key}>{type.label}</option>)}
+        </select>
+        <small>This decides which tools appear in the workspace.</small>
+      </label>}
       <label>Name<input name="name" required minLength={3} maxLength={100} defaultValue={form.record?.name} placeholder="e.g. Chilenje Hardware"/></label>
       <label>What do you offer?<textarea name="description" required minLength={10} maxLength={3000} defaultValue={form.record?.description} placeholder="A short, honest description people will read."/></label>
       <label>Town or area<input name="location" required minLength={2} maxLength={200} defaultValue={form.record?.location} placeholder="e.g. Lusaka, Chilenje"/></label>
