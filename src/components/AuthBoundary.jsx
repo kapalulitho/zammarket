@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase, registrationRequiresEmailConfirmation, backendMode } from '../supabase';
 import { Brand, Welcome } from './Design';
+import { WelcomeLive } from './HomeDiscovery';
 import ProfileGate from './ProfileGate';
 import ThemeControl from './ThemeControl';
 import AuthPrompt from './AuthPrompt';
@@ -182,7 +183,7 @@ export default function AuthBoundary({component: Content}) {
       {state.status === 'loading' ? <section className="session-screen" role="status"><img src="/brand-mark.svg" width="64" height="64" alt=""/><span className="session-spinner"/><p>Getting your ZamNexus ready...</p></section> :
         state.status === 'error' ? <section className="form-page centered-page"><h1>Let’s reconnect.</h1><p role="alert">{state.error}</p><button className="primary-button" onClick={() => controller.current.retry()}>Try again</button></section> :
           path === '/signin' || path === '/create-account' ? <AuthForm key={path} mode={path === '/create-account' ? 'signup' : 'signin'} next={next}/> :
-            <Welcome onNavigate={navigate} onBrowse={()=>navigate('/home')} onAccount={() => navigate('/create-account')} onSignIn={() => navigate('/signin')}/>}
+            <Welcome onNavigate={navigate} onBrowse={()=>navigate('/home')} onAccount={() => navigate('/create-account')} onSignIn={() => navigate('/signin')}><WelcomeLive onNavigate={navigate}/></Welcome>}
     </main>
     <footer className="guest-footer">
       <div className="guest-footer-links">

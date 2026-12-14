@@ -39,7 +39,7 @@ export function Brand({compact = false}) {
     {!compact && <span className="brand-wordmark"><strong>Zam<span>Nexus</span></strong></span>}</>;
 }
 
-export function Welcome({user, onAccount, onSignIn, onSell, onBrowse, onNavigate, hidden, allowBrowse = true}) {
+export function Welcome({user, onAccount, onSignIn, onSell, onBrowse, onNavigate, hidden, allowBrowse = true, children}) {
   const go = (path) => onNavigate ? onNavigate(path) : onBrowse?.();
   return <div className="welcome-page" hidden={hidden}>
   <section className="welcome" aria-labelledby="welcome-title">
@@ -62,6 +62,8 @@ export function Welcome({user, onAccount, onSignIn, onSell, onBrowse, onNavigate
       <div className="art-bottom"><span>ZamNexus</span><span>Shop Local, Sell Easy. <Icon name="spark" size={17}/></span></div>
     </div>
   </section>
+
+  {children}
 
   <section className="welcome-market" aria-labelledby="welcome-market-title">
     <div className="section-heading"><div><span className="eyebrow">START HERE</span><h2 id="welcome-market-title">What you’ll find</h2></div></div>

@@ -176,13 +176,27 @@
 .welcome-trust-grid article svg{color:#8a6a12;margin-bottom:10px}
 .welcome-trust-grid h3{font-size:15px;margin:0 0 6px;color:#102649}
 .welcome-trust-grid p{margin:0;color:#6b7482;font-size:12.5px;line-height:1.55}
+.welcome-live{margin:54px 0}
+.welcome-live .welcome-live-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.welcome-live-subhead{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:30px 0 14px}
+.welcome-live-subhead h3{font-size:17px;letter-spacing:-.3px;margin:0;color:var(--ink,#102649)}
+.welcome-business-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.welcome-business-card{display:flex;align-items:center;gap:13px;min-width:0;padding:14px 16px;border:1px solid var(--border,#e4e7ec);border-radius:15px;background:var(--surface,#fff);text-align:left;cursor:pointer;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.welcome-business-card:hover{border-color:#c9a227;transform:translateY(-1px);box-shadow:0 6px 18px rgba(16,38,73,.06)}
+.welcome-business-logo{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;overflow:hidden;border-radius:12px;background:#f7f1e2;color:#8a6a12;font-size:14px;font-weight:750}
+.welcome-business-logo img{width:100%;height:100%;object-fit:cover}
+.welcome-business-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.welcome-business-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;color:var(--ink,#102649)}
+.welcome-business-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:var(--secondary,#6b7482)}
+.welcome-business-card>svg{flex:0 0 auto;margin-left:auto;color:#8a6a12}
 .guest-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;width:min(1240px,90%);margin:0 auto}
 .guest-footer-links{display:flex;gap:18px}
 .guest-footer-links button{background:none;border:0;padding:0;color:#6b7482;font-size:11.5px;cursor:pointer}
 .guest-footer-links button:hover{color:#8a6a12;text-decoration:underline}
 .guest-footer-meta{display:flex;gap:18px;color:#6b7482;font-size:11.5px}
+@media(max-width:1100px){.welcome-live .welcome-live-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:960px){.welcome-tiles,.welcome-trust-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.welcome-steps ol{grid-template-columns:1fr}}
-@media(max-width:600px){.welcome-market,.welcome-steps,.welcome-trust{margin:36px 0}.welcome-tile,.welcome-steps li,.welcome-trust-grid article{padding:14px}.guest-footer{flex-direction:column;align-items:flex-start;gap:10px}}
+@media(max-width:600px){.welcome-market,.welcome-steps,.welcome-trust{margin:36px 0}.welcome-live{margin:36px 0}.welcome-live .welcome-live-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.welcome-business-grid{grid-template-columns:1fr}.welcome-tile,.welcome-steps li,.welcome-trust-grid article{padding:14px}.guest-footer{flex-direction:column;align-items:flex-start;gap:10px}}
 
 /* Advertising page: informational cards should not look like buttons. */
 .advertise-page .hub-card-static{cursor:default;box-shadow:none;align-items:flex-start}
