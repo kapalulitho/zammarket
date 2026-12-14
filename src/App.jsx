@@ -215,6 +215,23 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
     mounted.current = true;
     return () => {mounted.current = false;};
   }, []);
+  // Keep full-screen layouts aligned with the real header height, including
+  // the extra staging banner and the wrapped mobile header.
+  useEffect(()=>{
+    const header=document.querySelector('.topbar');
+    const banner=document.querySelector('.staging-banner');
+    const apply=()=>{
+      const root=document.documentElement;
+      if(header)root.style.setProperty('--topbar-h',`${header.offsetHeight}px`);
+      root.style.setProperty('--staging-banner-h',`${banner?banner.offsetHeight:0}px`);
+    };
+    apply();
+    const observer=typeof ResizeObserver==='function'?new ResizeObserver(apply):null;
+    if(header)observer?.observe(header);
+    if(banner)observer?.observe(banner);
+    window.addEventListener('resize',apply);
+    return()=>{observer?.disconnect();window.removeEventListener('resize',apply);};
+  },[]);
   const [featuresReady, setFeaturesReady] = useState(false);
   // Business identity is live on staging only until the production schema is
  // reviewed. Production keeps the account-wide fallback and makes no probe.

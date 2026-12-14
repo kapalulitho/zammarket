@@ -384,22 +384,26 @@ export default function Messages({
   const visibleConversations = businessFilter === 'all'
     ? conversations
     : conversations.filter(item => String(businessFor(item.id)?.organisation_id || '') === businessFilter);
-  return <section className="form-page"><div className="page-icon"><Icon name="message" size={25} /></div><span className="eyebrow">KEEP THE CONVERSATION GOING</span><h1>Your inbox.</h1>
-    <div className="message-preferences">
-      <span>{preferences.master ? 'Message alerts are off.' : 'Message alerts are on.'}</span>
-      <button type="button" className="text-button" onClick={toggleMasterMute}>
-        {preferences.master ? 'Turn alerts back on' : 'Turn off all message alerts'}
-      </button>
-    </div>
-    {error && <p role="alert">{error} <button onClick={() => setRefresh(value => value + 1)}>Retry</button></p>}
+  return <section className="messages-page">
     <div className={`messages-layout ${selected ? 'thread-open' : ''}`}><aside aria-label="Conversations">
-      <label>Find a conversation<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Name or product title" /></label>
-      {businessOptions.length > 1 && <div className="message-business-filter" role="group" aria-label="Filter conversations by business">
-        <button type="button" className="text-button" aria-pressed={businessFilter === 'all'} onClick={() => setBusinessFilter('all')}>All businesses</button>
-        {businessOptions.map(option => <button type="button" className="text-button" key={option.id} aria-pressed={businessFilter === option.id} onClick={() => setBusinessFilter(option.id)}>{option.name}</button>)}
-      </div>}
-      {loading ? <p role="status">Loading conversations...</p> : !conversations.length && <p>No conversations yet.</p>}
-      {!loading && conversations.length > 0 && visibleConversations.length === 0 && <p>No conversations for this business yet.</p>}
+      <header className="messages-inbox-head">
+        <div><span className="eyebrow">INBOX</span><h1>Messages</h1></div>
+        <button type="button" className="messages-alert-toggle" onClick={toggleMasterMute} aria-pressed={preferences.master}>
+          <Icon name={preferences.master ? 'bell-off' : 'bell'} size={16} />
+          {preferences.master ? 'Alerts off' : 'Alerts on'}
+        </button>
+      </header>
+      <div className="messages-inbox-tools">
+        <label>Find a conversation<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Name or product title" /></label>
+        {businessOptions.length > 1 && <div className="message-business-filter" role="group" aria-label="Filter conversations by business">
+          <button type="button" className="text-button" aria-pressed={businessFilter === 'all'} onClick={() => setBusinessFilter('all')}>All businesses</button>
+          {businessOptions.map(option => <button type="button" className="text-button" key={option.id} aria-pressed={businessFilter === option.id} onClick={() => setBusinessFilter(option.id)}>{option.name}</button>)}
+        </div>}
+        {error && <p className="messages-error" role="alert">{error} <button type="button" className="text-button" onClick={() => setRefresh(value => value + 1)}>Retry</button></p>}
+      </div>
+      <div className="conversation-list">
+        {loading ? <p className="messages-list-state" role="status">Loading conversations...</p> : !conversations.length && <p className="messages-list-state">No conversations yet.</p>}
+        {!loading && conversations.length > 0 && visibleConversations.length === 0 && <p className="messages-list-state">No conversations for this business yet.</p>}
       {orderConversations(filterConversations(visibleConversations, search, conversationNames), latest).map(item => {
         const other = item.seller_id === user.id ? item.buyer_id : item.seller_id;
         const business = businessFor(item.id);
@@ -430,6 +434,7 @@ export default function Messages({
           </span>
         </button>;
       })}
+      </div>
     </aside><div className="message-thread">
       {selected ? <>
         <header className="thread-header">

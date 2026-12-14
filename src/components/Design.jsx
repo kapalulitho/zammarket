@@ -58,7 +58,14 @@ export function Welcome({user, onAccount, onSignIn, onSell, onBrowse, onNavigate
       {!user && allowBrowse && <a className="browse-link" href="/home" onClick={onBrowse ? event=>{event.preventDefault();onBrowse();}:undefined}>Just looking? Explore the marketplace <Icon name="arrow" size={16}/></a>}
     </div>
     <div className="welcome-art"><div className="art-caption"><span className="art-kicker">THE JOY OF FINDING SOMETHING GOOD</span><span>Right here. Around you.</span></div>
-      <img src="/marketplace-illustration.svg?v=2" width="560" height="440" alt="An original illustration of a shopping bag, trainers, headphones, and a phone" fetchPriority="high"/>
+      <div className="welcome-art-stage" aria-hidden="true">
+        <span className="welcome-art-halo" />
+        <span className="welcome-art-core"><span>Z</span><Icon name="spark" size={18}/></span>
+        <span className="welcome-art-pill welcome-art-pill-shop"><Icon name="bag" size={14}/> Shop</span>
+        <span className="welcome-art-pill welcome-art-pill-food"><Icon name="food" size={14}/> Food</span>
+        <span className="welcome-art-pill welcome-art-pill-stays"><Icon name="home" size={14}/> Stays</span>
+        <span className="welcome-art-pill welcome-art-pill-services"><Icon name="user" size={14}/> Services</span>
+      </div>
       <div className="art-bottom"><span>ZamNexus</span><span>Shop Local, Sell Easy. <Icon name="spark" size={17}/></span></div>
     </div>
   </section>
