@@ -113,7 +113,6 @@ const categories = [
   "Electronics",
   "Fashion",
   "Shoes",
-  "Home & Living",
   "Vehicles",
   "Others",
 ];
@@ -942,7 +941,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
                       goTo("Explore");
                     }}
                   >
-                    <span className="category-icon"><Icon name={["grid","phone","laptop","shirt","shoe","home","car","box"][index]} size={25}/></span>
+                    <span className="category-icon"><Icon name={["grid","phone","laptop","shirt","shoe","car","box"][index]} size={25}/></span>
                     {item}
                   </button>
                 ))}

@@ -114,7 +114,7 @@ export function Welcome({user, onAccount, onSignIn, onSell, onBrowse, onNavigate
 }
 
 export function ProductPlaceholder({category}) {
-  const names = {Phones:'phone',Electronics:'laptop',Fashion:'shirt',Shoes:'shoe','Home & Living':'home',Vehicles:'car'};
+  const names = {Phones:'phone',Electronics:'laptop',Fashion:'shirt',Shoes:'shoe',Vehicles:'car'};
   return <div className="product-placeholder" aria-label="No product photo"><span><Icon name={names[category] ?? 'bag'} size={58}/></span><small>Picture the possibilities</small></div>;
 }
 

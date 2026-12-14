@@ -1,6 +1,7 @@
 import { Icon } from './Design';
 import ProductCard from './ProductCard';
 import { money, listingPhotos } from '../lib/listings';
+import { shoppingCategory } from '../lib/marketplaceCategories';
 import {
   cleanSections, sectionLabel, themeStyle, templateFor, storefrontCategories,
 } from '../lib/storefronts';
@@ -76,7 +77,7 @@ export default function StorefrontView({
           {categories.length ? (
             <div className="storefront-category-grid">
               {categories.map(category => {
-                const count = products.filter(product => String(product.category || '') === category).length;
+                const count = products.filter(product => shoppingCategory(product.category) === category).length;
                 return <span className="storefront-category" key={category}><strong>{category}</strong><small>{count} {count === 1 ? 'item' : 'items'}</small></span>;
               })}
             </div>
