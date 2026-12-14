@@ -12,6 +12,8 @@ domains.agriculture.push('crops produce','seeds inputs','animal feed','irrigatio
 export function listingDomain(item){for(const field of ['kind','module','listing_type','category']){const value=key(item?.[field]);if(['product','products','shopping','shop'].includes(value))return 'shopping';for(const [domain,labels] of Object.entries(domains))if(labels.includes(value))return domain;}return 'shopping';}
 const shoppingAliases={phone:'Phones',phones:'Phones','mobile phones':'Phones',electronics:'Electronics',fashion:'Fashion',clothing:'Fashion',shoes:'Shoes',footwear:'Shoes',vehicles:'Vehicles',cars:'Vehicles',others:'Others',other:'Others'};
 export function shoppingCategory(value){return shoppingAliases[key(value)]||'Others';}
+const homeLiving=/^home (?:and )?living$/;
+export function shoppingCategoryLabel(value){const label=String(value??'').trim();if(!label)return '';const normalised=key(label);if(homeLiving.test(normalised))return 'Others';return shoppingAliases[normalised]||label;}
 export function shoppingListings(items){return items.filter(item=>!item.deleted_at&&listingDomain(item)==='shopping');}
 export function searchPage(scope,current){const supported=[...marketplaceSections.map(row=>row[1]),'Shops'];return scope!=='current'&&supported.includes(scope)?scope:supported.includes(current)?current:'Explore';}
 // When someone types a section name in the top search bar (for example "accommodation" or "jobs"),

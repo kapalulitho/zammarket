@@ -1,7 +1,7 @@
 // Storefronts reuse the business record and the existing products. Nothing here
 // duplicates a product or allows arbitrary code: a storefront is a template,
 // an approved colour combination and an ordered list of typed sections.
-import { shoppingCategory } from './marketplaceCategories.js';
+import { shoppingCategoryLabel } from './marketplaceCategories.js';
 
 export const storefrontTemplates = [
   {
@@ -239,7 +239,7 @@ export function draftFromRow(row) {
 }
 
 export function storefrontCategories(products) {
-  return [...new Set((Array.isArray(products) ? products : []).map(item => shoppingCategory(item?.category)).filter(Boolean))].slice(0, 18);
+  return [...new Set((Array.isArray(products) ? products : []).map(item => shoppingCategoryLabel(item?.category)).filter(Boolean))].slice(0, 18);
 }
 
 export function storefrontProductIds(storefront, collections = []) {

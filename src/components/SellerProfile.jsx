@@ -1,4 +1,4 @@
-import { shoppingListings, shoppingCategory } from '../lib/marketplaceCategories';
+import { shoppingListings, shoppingCategoryLabel } from '../lib/marketplaceCategories';
 import CommunityImage from './CommunityImage';
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
@@ -49,7 +49,7 @@ export default function SellerProfile({
 
   const catalogue = sortFeedListings(
     filterProducts(availableItems, { search, category: 'All Items' })
-      .filter(item => category === 'All Items' || shoppingCategory(item.category) === category),
+      .filter(item => category === 'All Items' || shoppingCategoryLabel(item.category) === category),
     sort,
     now
   );
@@ -57,7 +57,7 @@ export default function SellerProfile({
   const filteredSoldItems = filterProducts(soldItems, {
     search,
     category: 'All Items'
-  }).filter(item => category === 'All Items' || shoppingCategory(item.category) === category);
+  }).filter(item => category === 'All Items' || shoppingCategoryLabel(item.category) === category);
 
   const money = value =>
     value == null
@@ -303,7 +303,7 @@ export default function SellerProfile({
             }}
           >
             <option>All Items</option>
-            {[...new Set(allItems.map(row => shoppingCategory(row.category)).filter(Boolean))]
+            {[...new Set(allItems.map(row => shoppingCategoryLabel(row.category)).filter(Boolean))]
               .sort()
               .map(value => (
                 <option key={value}>{value}</option>
