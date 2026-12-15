@@ -2870,3 +2870,154 @@ main:has(.messages-page) {
     padding: 10px 12px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Explore filters and category counts
+   Every filter is visible in one bar. Nothing is hidden behind a second
+   "More filters" step, and whatever is switched on is shown as a chip that
+   can be removed on its own.
+   -------------------------------------------------------------------------- */
+.filter-bar {
+  margin: 0 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.filter-bar > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 15px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.filter-bar > summary::-webkit-details-marker {
+  display: none;
+}
+
+.filter-bar[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.filter-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.filter-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+}
+
+.filter-fields label {
+  display: grid;
+  gap: 5px;
+  color: var(--secondary);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.filter-fields input,
+.filter-fields select {
+  min-height: 40px;
+  font-size: 12.5px;
+}
+
+.filter-clear {
+  margin: 0 14px 14px;
+}
+
+.filter-error {
+  margin: 0 0 12px;
+  color: var(--danger);
+  font-size: 12.5px;
+}
+
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 9px 0 12px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: var(--gold-wash);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.filter-chip:hover {
+  background: var(--surface-subtle);
+}
+
+/* A count keeps the chip honest: a category with nothing in it says nothing. */
+.category-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--secondary);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.category-chip.active .category-count {
+  background: var(--gold);
+  color: var(--navy);
+}
+
+.home-feed .filter-bar,
+.home-feed .active-filters {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .filter-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .filter-bar > summary {
+    min-height: 44px;
+    padding: 0 13px;
+  }
+  .filter-fields {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+  .filter-clear {
+    margin: 0 12px 12px;
+  }
+}

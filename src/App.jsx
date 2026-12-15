@@ -1,4 +1,3 @@
-import FilterPanel from './components/FilterPanel';
 import LocationFilter from './components/LocationFilter';
 import PostChooser from './components/PostChooser';
 import {parseSmartSearch,smartMatches} from './lib/smartSearch';
@@ -639,6 +638,25 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
   }
 
   const filtersActive = Boolean(search.trim() || category !== 'All Items' || locationFilter || conditionFilter || minPrice !== '' || maxPrice !== '' || statusFilter !== 'all');
+  // Live counts beside the category chips, and the filters currently in use so
+  // the state is visible without opening anything.
+  const shoppingCatalogue = shoppingListings(products).filter(item => item.status !== 'sold');
+  const categoryCounts = shoppingCatalogue.reduce((counts, item) => {
+    const name = shoppingCategory(item.category);
+    counts[name] = (counts[name] || 0) + 1;
+    return counts;
+  }, {});
+  const activeFilters = [
+    statusFilter !== 'all' && { key: 'status', label: statusFilter, clear: () => setStatusFilter('all') },
+    locationFilter && { key: 'location', label: locationFilter, clear: () => setLocationFilter('') },
+    conditionFilter && { key: 'condition', label: conditionFilter, clear: () => setConditionFilter('') },
+    (minPrice !== '' || maxPrice !== '') && {
+      key: 'price',
+      label: `ZMW ${minPrice || '0'} – ${maxPrice || 'any'}`,
+      clear: () => { setMinPrice(''); setMaxPrice(''); },
+    },
+    category !== 'All Items' && { key: 'category', label: category, clear: () => setCategory('All Items') },
+  ].filter(Boolean);
   const searchScopeOptions = [['current','Here'],['Shops','Businesses'],...marketplaceSections];
 
   return (
@@ -931,7 +949,13 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
                 </div>
               </div>}
               <div className="category-list">
-                {categories.map((item, index) => (
+                {categories.map((item, index) => {
+                  const count = item === 'All Items' ? shoppingCatalogue.length : categoryCounts[item] || 0;
+                  // An empty category is clutter: it only appears while it is the
+                  // one being looked at, and comes back as soon as something is
+                  // listed in it.
+                  if (item !== 'All Items' && item !== category && count === 0) return null;
+                  return (
                   <button
                     key={item}
                     className={`category-chip ${category === item ? "active" : ""}`}
@@ -942,9 +966,11 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
                     }}
                   >
                     <span className="category-icon"><Icon name={["grid","phone","laptop","shirt","shoe","car","box"][index]} size={25}/></span>
-                    {item}
+                    <span className="category-label">{item}</span>
+                    {count > 0 && <span className="category-count">{count}</span>}
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </section>
 
@@ -968,13 +994,31 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
                 </select>
               </div>
 
-              <FilterPanel><div className="listing-filters">
-                <label>Availability<select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
-                  <option value="all">All statuses</option>{["Available","Coming Soon","Temporarily Unavailable","Sold"].map(value => <option key={value}>{value}</option>)}
-                </select></label>
-                <label>Location<LocationFilter value={locationFilter} onChange={setLocationFilter} locations={locationOptions} /></label>
-              </div></FilterPanel>
-              <details className="advanced-filters"><summary>More filters</summary><div className="advanced-filter-fields"><label>Minimum price (ZMW)<input type="number" min="0" step="0.01" value={minPrice} onChange={event=>setMinPrice(event.target.value)}/></label><label>Maximum price (ZMW)<input type="number" min="0" step="0.01" value={maxPrice} onChange={event=>setMaxPrice(event.target.value)}/></label><label>Condition<select value={conditionFilter} onChange={event=>setConditionFilter(event.target.value)}><option value="">Any condition</option>{conditions.map(value=><option key={value}>{value}</option>)}</select></label><button className="text-button" onClick={clearFilters}>Reset filters</button></div>{priceRangeInvalid&&<p role="alert">Enter prices of zero or more, with minimum no greater than maximum.</p>}</details>
+              <details className="filter-bar">
+                <summary>
+                  <Icon name="menu" size={18}/>
+                  Filters
+                  {activeFilters.length > 0 && <span className="filter-count">{activeFilters.length}</span>}
+                </summary>
+                <div className="filter-fields">
+                  <label>Availability
+                    <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
+                      <option value="all">All statuses</option>{["Available","Coming Soon","Temporarily Unavailable","Sold"].map(value => <option key={value}>{value}</option>)}
+                    </select>
+                  </label>
+                  <label>Location<LocationFilter value={locationFilter} onChange={setLocationFilter} locations={locationOptions} /></label>
+                  <label>Condition
+                    <select value={conditionFilter} onChange={event => setConditionFilter(event.target.value)}>
+                      <option value="">Any condition</option>{conditions.map(value=><option key={value}>{value}</option>)}
+                    </select>
+                  </label>
+                  <label>Lowest price (ZMW)<input type="number" inputMode="decimal" min="0" step="0.01" value={minPrice} onChange={event=>setMinPrice(event.target.value)}/></label>
+                  <label>Highest price (ZMW)<input type="number" inputMode="decimal" min="0" step="0.01" value={maxPrice} onChange={event=>setMaxPrice(event.target.value)}/></label>
+                </div>
+                {filtersActive && <button type="button" className="text-button filter-clear" onClick={clearFilters}>Clear all filters</button>}
+              </details>
+              {priceRangeInvalid&&<p className="filter-error" role="alert">Enter prices of zero or more, with minimum no greater than maximum.</p>}
+              {activeFilters.length>0&&<div className="active-filters" aria-label="Filters in use">{activeFilters.map(item=><button key={item.key} type="button" className="filter-chip" onClick={item.clear}>{item.label}<Icon name="close" size={12}/></button>)}</div>}
               {locationFilter&&<p className="muted">Showing matching locations for “{locationFilter}”. Results use seller-provided locations, not measured distance.</p>}
               {loading || (page==='Saved'&&likesLoading) ? <ListingSkeletons /> : loadError || (page==='Saved'&&likesError) ? (
                 <div className="empty-state" role="alert"><p>{loadError||likesError}</p>
