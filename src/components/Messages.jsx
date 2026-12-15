@@ -29,6 +29,7 @@ import { accountKind, accountLabel } from '../lib/messagingIdentity';
 import { loadPublicProfiles } from '../lib/publicProfiles';
 import { money, listingPhotos } from '../lib/listings';
 import { availability } from '../lib/availability';
+import { watchMessages } from '../lib/messagesRealtime';
 
 function BusinessAvatar({ path, name, size = 42, className = '' }) {
   const url = useCommunityImage(path, 'business-media');
@@ -82,6 +83,10 @@ export default function Messages({
   const [failedListingPhoto, setFailedListingPhoto] = useState(null);
   const historyRef = useRef(null);
   const scrolledThread = useRef(null);
+  const composerRef = useRef(null);
+  // Whether the reader is following the newest message. Sending, or typing
+  // while the thread sits at the bottom, keeps the conversation pinned there.
+  const stickToBottom = useRef(true);
 
   const conversation = conversations.find(item => item.id === selected);
   const otherId = conversation && user ? (conversation.seller_id === user.id ? conversation.buyer_id : conversation.seller_id) : null;
@@ -298,7 +303,9 @@ export default function Messages({
       } catch { if (active) setError('Unable to refresh messages. Please retry.'); }
     }
     load();
-    const timer = setInterval(load, 5000);
+    // An open thread is polled faster than the rest of the app so a reply
+    // appears within a couple of seconds even where realtime is not enabled.
+    const timer = setInterval(load, 2000);
     return () => { active = false; clearInterval(timer); };
   }, [selected, user, ready, refresh, limit]);
 
@@ -310,14 +317,73 @@ export default function Messages({
     setNewIds(current => (current.length ? current : ids));
   }, [selected, unreadRows]);
 
-  useEffect(() => {
+  // Keep the newest message in view: always when a thread is opened, and
+  // whenever the reader is already at the bottom. Someone reading older
+  // messages is left exactly where they are.
+  const scrollToLatest = (behavior = 'auto') => {
     const node = historyRef.current;
-    if (!node || !messages.length) return;
+    if (!node) return;
+    if (typeof node.scrollTo === 'function') node.scrollTo({ top: node.scrollHeight, behavior });
+    else node.scrollTop = node.scrollHeight;
+  };
+
+  useEffect(() => {
+    if (!selected) return;
     if (scrolledThread.current !== selected) {
-      node.scrollTop = node.scrollHeight;
+      scrollToLatest();
       scrolledThread.current = selected;
+      stickToBottom.current = true;
+      return;
     }
+    if (stickToBottom.current) scrollToLatest();
   }, [messages.length, selected]);
+
+  // The message box grows with the text up to six lines, the way a chat input
+  // should, instead of hiding the rest of the sentence behind an inner scroll.
+  useEffect(() => {
+    const node = composerRef.current;
+    if (!node) return;
+    node.style.height = 'auto';
+    node.style.height = `${Math.min(node.scrollHeight, 132)}px`;
+  }, [body]);
+
+  // Opening a conversation puts the cursor in the message box on a computer.
+  // Phones are left alone so the keyboard does not cover the thread.
+  useEffect(() => {
+    if (!selected) return;
+    if (window.matchMedia?.('(pointer: coarse)').matches) return;
+    composerRef.current?.focus();
+  }, [selected]);
+
+  // Live delivery for the open thread and the inbox previews, so a reply lands
+  // without waiting for the next poll. Updates carry the read receipt, which is
+  // how the sender's "Seen" flips without a refresh.
+  useEffect(() => {
+    if (!user || !ready) return;
+    return watchMessages((row, kind) => {
+      if (kind === 'update') {
+        setMessages(current => current.map(item => (
+          item.id === row.id && row.read_at !== item.read_at ? { ...item, read_at: row.read_at ?? item.read_at } : item
+        )));
+        return;
+      }
+      setLatest(current => ({ ...current, [row.conversation_id]: row }));
+      if (row.conversation_id !== selected) {
+        window.dispatchEvent(new CustomEvent('zammarket-message-arrived', { detail: { conversationId: row.conversation_id } }));
+        return;
+      }
+      // The sender already added their own message; the poll will confirm it.
+      if (row.sender_id === user.id) return;
+      setMessages(current => (current.some(item => item.id === row.id) ? current : [...current, row]));
+      if (!stickToBottom.current) return;
+      // It is on screen, so it has been read.
+      markThreadRead(selected, row.created_at).then(marked => {
+        if (!marked) return;
+        const seenAt = new Date().toISOString();
+        setMessages(current => current.map(item => (item.id === row.id ? { ...item, read_at: seenAt } : item)));
+      }).catch(() => {});
+    });
+  }, [user, ready, selected]);
 
   function openThread(conversationId) {
     const ids = unreadRows
@@ -354,13 +420,22 @@ export default function Messages({
     if (!body.trim() || sending || !selected || !user || !ready) return;
     setSending(true); setError('');
     try {
-      const current = await supabase.auth.getUser();
-      if (current.error || current.data.user?.id !== user.id) throw new Error('Session changed');
-      const { error: failure } = await supabase.from('messages').insert({
-        conversation_id: selected, sender_id: user.id, body: messageText(body),
-      });
+      const session = await supabase.auth.getUser();
+      if (session.error || session.data.user?.id !== user.id) throw new Error('Session changed');
+      const { data: inserted, error: failure } = await supabase.from('messages')
+        .insert({ conversation_id: selected, sender_id: user.id, body: messageText(body) })
+        .select('*').single();
       if (failure) throw failure;
-      setBody(''); setRefresh(value => value + 1);
+      setBody('');
+      // Show the sent message straight away instead of waiting for a refresh.
+      if (inserted) {
+        stickToBottom.current = true;
+        setMessages(current => (current.some(item => item.id === inserted.id) ? current : [...current, inserted]));
+        setLatest(current => ({ ...current, [inserted.conversation_id]: inserted }));
+      }
+      scrollToLatest();
+      if (!window.matchMedia?.('(pointer: coarse)').matches) composerRef.current?.focus();
+      setRefresh(value => value + 1);
     } catch { setError('Message could not be confirmed as sent. Check the conversation before retrying.'); }
     finally { setSending(false); }
   }
@@ -413,7 +488,7 @@ export default function Messages({
         const preview = messagePreview(last, user.id) || item.listing_title || 'Start the conversation';
         const kind = business ? 'business' : accountKind(party(other));
         return <button className={`conversation-button ${unread ? 'has-unread' : 'is-read'}`} key={item.id}
-          disabled={sending} aria-pressed={selected === item.id}
+          aria-pressed={selected === item.id}
           aria-label={`${display}${kind === 'business' ? ', business account' : kind === 'personal' ? ', personal account' : ''}${unread ? `, ${unread} unread` : ''}: ${preview}`}
           onClick={() => openThread(item.id)}>
           {business ? <BusinessAvatar name={display} path={business.logo_path} size={42} className="conversation-avatar" /> : <MemberAvatar name={display} path={partyAvatar(other)} size={42} className="conversation-avatar" />}
@@ -513,7 +588,11 @@ export default function Messages({
             <small>Shown because they chose to share it.</small>
           </div>}
         {hasOlder && <button type="button" className="text-button load-older" onClick={() => setLimit(value => value + 100)}>Load older messages</button>}
-        <div className="message-history" role="log" aria-label="Conversation messages" aria-live="polite" ref={historyRef}>
+        <div className="message-history" role="log" aria-label="Conversation messages" aria-live="polite" ref={historyRef}
+          onScroll={event => {
+            const node = event.currentTarget;
+            stickToBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+          }}>
           {messages.map((message, index) => {
             const mine = message.sender_id === user.id;
             const senderBusiness = mine ? ownBusiness : counterpartBusiness;
@@ -551,6 +630,7 @@ export default function Messages({
           <label className="composer-field">
             <span className="sr-only">Write a message</span>
             <textarea
+              ref={composerRef}
               required
               maxLength={4000}
               rows={1}

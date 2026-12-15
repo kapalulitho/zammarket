@@ -2594,7 +2594,7 @@ main:has(.messages-page) {
   width: 100%;
   height: calc(100vh - var(--topbar-h) - var(--staging-banner-h));
   height: calc(100dvh - var(--topbar-h) - var(--staging-banner-h));
-  min-height: 480px;
+  min-height: 0;
   background: var(--surface);
 }
 .messages-page .messages-layout {
@@ -2727,10 +2727,25 @@ main:has(.messages-page) {
 }
 .messages-page .thread-header {
   flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 10px;
   margin: 0;
   padding: 14px 18px 12px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+}
+.messages-page .thread-header .thread-identity {
+  flex: 1;
+  min-width: 0;
+}
+.messages-page .thread-header .thread-identity > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.messages-page .thread-header .thread-actions {
+  flex: 0 0 auto;
 }
 .messages-page .message-listing {
   flex: 0 0 auto;
@@ -2754,6 +2769,12 @@ main:has(.messages-page) {
   border: 0;
   border-radius: 0;
   background: var(--surface-subtle);
+  overscroll-behavior: contain;
+}
+/* Consecutive messages sit close together, like a chat thread rather than a
+   list of cards. */
+.messages-page .message-history > .message {
+  margin: 0;
 }
 .messages-page .message-thread > form {
   display: flex;
@@ -2774,7 +2795,7 @@ main:has(.messages-page) {
 .messages-page .message-thread > form textarea {
   width: 100%;
   min-height: 44px;
-  max-height: 120px;
+  max-height: 132px;
   padding: 11px 14px;
   border: 1px solid var(--border);
   border-radius: 22px;
@@ -2784,6 +2805,7 @@ main:has(.messages-page) {
   font-size: 14px;
   line-height: 1.4;
   resize: none;
+  overflow-y: auto;
 }
 .messages-page .message-thread > form .composer-send {
   flex: 0 0 auto;
@@ -2811,6 +2833,14 @@ main:has(.messages-page) {
   .messages-page .messages-layout > aside {
     border-right: 0;
     border-bottom: 0;
+  }
+  /* One pane at a time, the way a phone chat app works: the inbox until a
+     conversation is opened, then that conversation on its own. */
+  .messages-page .messages-layout:not(.thread-open) > .message-thread {
+    display: none;
+  }
+  .messages-page .messages-layout.thread-open > aside {
+    display: none;
   }
   .messages-page .messages-layout.thread-open > .message-thread {
     display: flex;

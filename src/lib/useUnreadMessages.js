@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { countByConversation, probeReadReceipts, unreadMessages } from './messageReceipts';
+import { watchMessages } from './messagesRealtime';
 
 const EMPTY = { count: 0, byConversation: {}, rows: [], loaded: false };
 
@@ -59,13 +60,19 @@ export default function useUnreadMessages(user, ready) {
 
     poll();
     const timer = setInterval(poll, 5000);
+    // Where realtime is enabled, the badge and the new-message alert update the
+    // moment a message lands, on any page, instead of on the next poll.
+    const stopWatching = watchMessages(onVisible);
     window.addEventListener('zammarket-messages-read', onRead);
+    window.addEventListener('zammarket-message-arrived', onVisible);
     window.addEventListener('zammarket-message-mutes', poll);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       active = false;
       clearInterval(timer);
+      stopWatching();
       window.removeEventListener('zammarket-messages-read', onRead);
+      window.removeEventListener('zammarket-message-arrived', onVisible);
       window.removeEventListener('zammarket-message-mutes', poll);
       document.removeEventListener('visibilitychange', onVisible);
     };
