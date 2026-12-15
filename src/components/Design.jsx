@@ -30,6 +30,7 @@ export function Icon({name = 'bag', size = 22, ...props}) {
     food:<><path d="M4 2v6m3-6v6m3-6v6M4 8h6l-3 4v10M18 2c-4 5-4 10 0 10V2Zm0 10v10"/></>,
     store:<><path d="M3 10 5 3h14l2 7M4 11v11h16V11M9 22v-8h6v8"/><path d="M3 10c0 3 4 3 4 0 0 3 5 3 5 0 0 3 5 3 5 0 0 3 4 3 4 0"/></>,
     shield:<><path d="M12 2 20 5v7c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V5l8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></>,
+    send:<><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/></>,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name] ?? paths.bag}</svg>;
 }

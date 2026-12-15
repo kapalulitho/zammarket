@@ -546,8 +546,35 @@ export default function Messages({
           {!messages.length && <p className="message-empty">No messages yet.</p>}
         </div>
         {conversation?.seller_id === user.id && <details className="thread-replies"><summary>Quick reply suggestions</summary><p>These only fill the message box. Review before sending.</p>{sellerReplySuggestions.map(text => <button className="text-button" type="button" key={text} disabled={sending} onClick={() => setBody(text)}>{text}</button>)}</details>}
-        <ReplyTemplates key={user.id} onUse={setBody} disabled={sending} /><form onSubmit={send}><label>Message<textarea required maxLength={4000} value={body} onChange={event => setBody(event.target.value)} /></label><small>{body.length}/4,000 characters</small>
-          <button className="primary-button" disabled={sending || !body.trim()}>{sending ? 'Sending...' : 'Send message'}</button></form>
+        <ReplyTemplates key={user.id} onUse={setBody} disabled={sending} />
+        <form className="message-composer" onSubmit={send}>
+          <label className="composer-field">
+            <span className="sr-only">Write a message</span>
+            <textarea
+              required
+              maxLength={4000}
+              rows={1}
+              value={body}
+              placeholder="Write a message..."
+              aria-label="Write a message"
+              onChange={event => setBody(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  if (body.trim() && !sending) event.currentTarget.form?.requestSubmit();
+                }
+              }}
+            />
+          </label>
+          <button
+            className="primary-button composer-send"
+            type="submit"
+            disabled={sending || !body.trim()}
+            aria-label={sending ? 'Sending message' : 'Send message'}
+          >
+            {sending ? <span aria-hidden="true">…</span> : <Icon name="send" size={18} />}
+          </button>
+        </form>
       </> : <p className="message-thread-empty">Select a conversation to read it.</p>}
     </div></div>
   </section>;
