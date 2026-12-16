@@ -3021,3 +3021,69 @@ main:has(.messages-page) {
     margin: 0 12px 12px;
   }
 }
+
+/* Listing page: contact first, then the smaller decisions. A buyer reads a
+   listing as "can I get it", "is the price right", "do I keep it", so the
+   primary action sits under the price and the rest become equal-weight
+   secondary controls instead of a row of competing buttons. */
+.detail-page .detail-primary {
+  display: grid;
+  gap: 9px;
+  margin: 16px 0 10px;
+}
+.detail-page .detail-primary .primary-button,
+.detail-page .detail-primary .secondary-button {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+}
+.detail-page .detail-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 14px;
+}
+.detail-page .detail-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.detail-page .detail-action:hover { background: var(--surface-subtle); }
+.detail-page .detail-action small { color: var(--muted); font-weight: 500; }
+.detail-page .detail-action.is-saved {
+  border-color: #e6c6c6;
+  background: #fdf4f4;
+  color: var(--danger);
+}
+.detail-page .detail-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--border);
+}
+.detail-page .detail-links .text-button {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+}
+.detail-page .detail-links .text-button:hover { color: var(--navy); }
+@media (max-width: 600px) {
+  .detail-page .detail-actions { grid-template-columns: 1fr 1fr; }
+  .detail-page .detail-actions .detail-action:last-child { grid-column: 1 / -1; }
+}

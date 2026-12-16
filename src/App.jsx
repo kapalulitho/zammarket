@@ -129,14 +129,6 @@ const photoButtonStyle = {
   fontWeight: 600,
 };
 
-const linkButtonStyle = {
-  background: "none",
-  border: "none",
-  color: "#2563eb",
-  fontWeight: 600,
-  cursor: "pointer",
-};
-
 function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()=>navigate('/signin')}) {
   const [search, setSearch] = useState("");
   const [searchScope,setSearchScope]=useState("current");
@@ -703,7 +695,7 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
       <main id="main-content">
         
         {backTo&&returnPages.includes(page)&&<button type="button" className="back-link" onClick={()=>goTo(backTo)}>← Back to {categoryLabels[backTo]||backTo}</button>}
-        {!detail&&['Explore','Stays','Logistics','Agriculture','Digital','Property','Delivery','Food','Events','Jobs','Learning','Services'].includes(page)&&<SectionHeader category={page} actions={page==='Explore'||page==='Property'||page==='Food'} signedIn={!!user} onAction={categoryAction} onBack={()=>window.history.length>1?window.history.back():goTo('Directory')} notice={categoryNotice.page===page?categoryNotice.text:''}/>}
+        {!detail&&!selectedProduct&&['Explore','Stays','Logistics','Agriculture','Digital','Property','Delivery','Food','Events','Jobs','Learning','Services'].includes(page)&&<SectionHeader category={page} actions={page==='Explore'||page==='Property'||page==='Food'} signedIn={!!user} onAction={categoryAction} onBack={()=>window.history.length>1?window.history.back():goTo('Directory')} notice={categoryNotice.page===page?categoryNotice.text:''}/>}
         <Suspense fallback={<section className="session-screen" role="status"><span className="session-spinner"/><p>Loading your page...</p></section>}>
         <AccountStateBanner user={user} onNavigate={goTo}/>
         {actionError && <p role="alert" className="app-notice">{actionError}</p>}
@@ -749,46 +741,50 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
               <div className="detail-info">
                 <span className="eyebrow">{selectedProduct.condition}</span>
                 <h1>{selectedProduct.title}</h1>
-                <button className="text-button" onClick={async()=>{try{await navigator.clipboard.writeText(new URL(productLink(selectedProduct.id),window.location.origin).href);setActionError('Product link copied.');}catch{setActionError('Copy this product link: '+new URL(productLink(selectedProduct.id),window.location.origin).href);}}}>Copy product link</button>
                 <h2>{money(selectedProduct.price)}</h2>
                 <p className={`availability-badge status-${availability(selectedProduct, now).toLowerCase().replaceAll(" ","-")}`} role="status">{availabilityLabel(selectedProduct, now)}</p>
                 {availability(selectedProduct,now) === 'Sold' && <p className="detail-status-note">This item has been sold.</p>}
                 {availability(selectedProduct,now) === 'Temporarily Unavailable' && <p className="detail-status-note">This item is temporarily unavailable.</p>}
                 <p className="detail-location"><Icon name="pin" size={17}/> {selectedProduct.location}, Zambia</p>
-                <p>{selectedProduct.description}</p>
-                <Suspense fallback={<p role="status">Loading stock details...</p>}><StockPanel key={selectedProduct.id} listingId={selectedProduct.id}/></Suspense>
+                {/* Contact first, then the smaller decisions, the way a buyer
+                    reads a listing: can I get it, then do I keep it. */}
+                <div className="detail-primary">
+                  {user?.id === selectedProduct.user_id ?
+                    <button className="primary-button" onClick={() => goTo("My Listings")}>Manage my listings</button> :
+                    <>
+                      <button className="primary-button" disabled={startingConversation||(user&&!featuresReady)} onClick={() => messageSeller(selectedProduct)}>
+                        {startingConversation ? "Opening..." : "Message Seller"}
+                      </button>
+                      {sellerContact?.whatsapp &&
+                        <a className="secondary-button" href={`https://wa.me/${sellerContact.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi, is the "${selectedProduct.title}" still available?`)}`} target="_blank" rel="noopener noreferrer">WhatsApp Seller</a>}
+                    </>}
+                </div>
+                <div className="detail-actions">
+                  <button
+                    type="button"
+                    className={`detail-action ${isLiked(selectedProduct.id) ? "is-saved" : ""}`}
+                    onClick={() => toggleLike(selectedProduct.id)}
+                    disabled={!!user&&(savingLike!==null||likesLoading||!!likesError)}
+                    aria-pressed={user?isLiked(selectedProduct.id):undefined}
+                  >
+                    <Icon name="heart" size={16}/>
+                    {!user?'Save':savingLike===selectedProduct.id?'Saving...':isLiked(selectedProduct.id)?'Saved':'Save'}
+                    {user&&<small> · {likeCount(selectedProduct.id)}</small>}
+                  </button>
+                  <button type="button" className="detail-action" onClick={()=>addToCart(selectedProduct)}>Add to cart</button>
+                  <button type="button" className="detail-action" aria-pressed={compareIds.includes(String(selectedProduct.id))} onClick={()=>toggleCompare(selectedProduct.id)}>{compareIds.includes(String(selectedProduct.id))?'In comparison':'Compare'}</button>
+                </div>
                 {selectedProduct.user_id && <button className="seller-link" onClick={() => {
                   openSeller({id:selectedProduct.user_id,name:selectedProduct.seller_name});
                   setSelectedProduct(null); setPage("Seller");
                 }}>View seller profile</button>}
-                <button
-                  type="button"
-                  onClick={() => toggleLike(selectedProduct.id)}
-                  disabled={!!user&&(savingLike!==null||likesLoading||!!likesError)}
-                  aria-pressed={user?isLiked(selectedProduct.id):undefined}
-                  style={{
-                    ...linkButtonStyle,
-                    color: isLiked(selectedProduct.id) ? "red" : "inherit",
-                    fontSize: 18,
-                    marginBottom: 12,
-                    padding: 0,
-                  }}
-                >
-                  {isLiked(selectedProduct.id) ? "♥" : "♡"}{" "}
-                  {!user?'Sign in to save':savingLike===selectedProduct.id?'Saving...':isLiked(selectedProduct.id)?'Remove from saved':'Save product'}
-                  {user&&<small> · {likeCount(selectedProduct.id)} {likeCount(selectedProduct.id)===1?'save':'saves'}</small>}
-                </button>
-                <br />
-                <button className="text-button" onClick={()=>{setSafetyTarget({kind:'listing',reference:String(selectedProduct.id)});goTo('Safety');}}>Prepare a listing report</button><button className="secondary-button" onClick={()=>addToCart(selectedProduct)}>Add to cart</button><button className="text-button" onClick={()=>goTo('Cart')}>Open cart ({cartLines.reduce((sum,row)=>sum+row.quantity,0)})</button><button className="secondary-button compare-product" aria-pressed={compareIds.includes(String(selectedProduct.id))} onClick={()=>toggleCompare(selectedProduct.id)}>{compareIds.includes(String(selectedProduct.id))?'Remove from comparison':'Compare product'}</button>
-                {user?.id === selectedProduct.user_id ?
-                  <button className="primary-button" onClick={() => goTo("My Listings")}>Manage my listings</button> :
-                  <span className="listing-actions">
-                    <button className="primary-button" disabled={startingConversation||(user&&!featuresReady)} onClick={() => messageSeller(selectedProduct)}>
-                      {startingConversation ? "Opening..." : "Message Seller"}
-                    </button>
-                    {sellerContact?.whatsapp &&
-                      <a className="secondary-button" href={`https://wa.me/${sellerContact.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi, is the "${selectedProduct.title}" still available?`)}`} target="_blank" rel="noopener noreferrer">WhatsApp Seller</a>}
-                  </span>}
+                <p>{selectedProduct.description}</p>
+                <Suspense fallback={<p role="status">Loading stock details...</p>}><StockPanel key={selectedProduct.id} listingId={selectedProduct.id}/></Suspense>
+                <div className="detail-links">
+                  <button className="text-button" onClick={async()=>{try{await navigator.clipboard.writeText(new URL(productLink(selectedProduct.id),window.location.origin).href);setActionError('Product link copied.');}catch{setActionError('Copy this product link: '+new URL(productLink(selectedProduct.id),window.location.origin).href);}}}>Copy product link</button>
+                  <button className="text-button" onClick={()=>{setSafetyTarget({kind:'listing',reference:String(selectedProduct.id)});goTo('Safety');}}>Prepare a listing report</button>
+                  <button className="text-button" onClick={()=>goTo('Cart')}>Open cart ({cartLines.reduce((sum,row)=>sum+row.quantity,0)})</button>
+                </div>
               </div>
             </div>
           </section>
