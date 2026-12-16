@@ -3087,3 +3087,87 @@ main:has(.messages-page) {
   .detail-page .detail-actions { grid-template-columns: 1fr 1fr; }
   .detail-page .detail-actions .detail-action:last-child { grid-column: 1 / -1; }
 }
+/* ---- Category rail -------------------------------------------------------
+   A single tidy row of pill chips, like the category strips in popular
+   marketplaces: icons and counts sit inline, the row scrolls sideways on
+   narrow screens, and there is no empty slab when a category has no listings
+   yet. */
+.category-section {
+  margin-top: 20px;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.category-section .category-list {
+  display: flex;
+  grid-template-columns: none;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+.category-section .category-list::-webkit-scrollbar { display: none; }
+.category-section .category-chip {
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 5px 14px 5px 5px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  scroll-snap-align: start;
+}
+.category-section .category-chip:hover {
+  transform: none;
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-xs);
+}
+.category-section .category-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.category-section .category-icon svg {
+  width: 19px;
+  height: 19px;
+}
+.category-section .category-label { white-space: nowrap; }
+.category-section .category-count {
+  min-width: 20px;
+  height: 20px;
+  font-size: 10px;
+}
+.category-section .category-chip.active {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: #ffffff;
+}
+.category-section .category-chip.active .category-icon {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--gold);
+}
+@media (max-width: 600px) {
+  .category-section .category-chip {
+    min-height: 44px;
+    font-size: 12px;
+  }
+  .category-section .category-icon {
+    width: 34px;
+    height: 34px;
+  }
+}
+:root[data-theme='dark'] .category-section .category-chip.active {
+  border-color: #5683ce;
+  background: #20385d;
+  color: #c4d9ff;
+}
+:root[data-theme='dark'] .category-section .category-chip.active .category-icon {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--gold);
+}
