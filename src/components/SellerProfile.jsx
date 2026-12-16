@@ -175,26 +175,78 @@ export default function SellerProfile({
     };
   }, [seller.id, ready, refresh]);
 
+  const sellerName =
+    shop?.name ||
+    business?.name ||
+    publicProfile?.shop_name ||
+    seller.name ||
+    'Local seller';
+  const sellerLocation =
+    shop?.location || business?.location || publicProfile?.location || '';
+  const sellerInitials =
+    sellerName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(part => part[0])
+      .join('')
+      .toUpperCase() || 'S';
+  const sellerCategories = [
+    ...new Set(allItems.map(row => shoppingCategoryLabel(row.category)).filter(Boolean))
+  ].sort();
+  const showSoldHistory = !loading && filteredSoldItems.length > 0;
+
   return (
-    <section className="form-page">
+    <section className="form-page seller-page">
       <button className="back-button" onClick={onBack}>
         ← Back to listings
       </button>
 
-      <div className="page-icon">
-        <Icon name="user" size={25} />
-      </div>
+      <header className="seller-head">
+        <div className="seller-avatar">
+          {publicProfile?.avatar_path ? (
+            <img
+              src={supabase.storage
+                .from('avatars')
+                .getPublicUrl(publicProfile.avatar_path).data.publicUrl}
+              alt=""
+            />
+          ) : (
+            <span aria-hidden="true">{sellerInitials}</span>
+          )}
+        </div>
 
-      <span className="eyebrow">MEET YOUR LOCAL SELLER</span>
+        <div className="seller-head-info">
+          <span className="eyebrow">MEET YOUR LOCAL SELLER</span>
+          <h1>{sellerName}</h1>
+          <div className="seller-meta">
+            {verifiedBusiness && (
+              <span className="verification-chip verified">
+                <Icon name="shield" size={14} />
+                <span>Verified business</span>
+              </span>
+            )}
+            {publicProfile?.username && <span>@{publicProfile.username}</span>}
+            {sellerLocation && (
+              <span className="seller-place">
+                <Icon name="pin" size={14} />
+                {sellerLocation}
+              </span>
+            )}
+          </div>
+        </div>
+      </header>
 
-      {publicProfile?.avatar_path && (
-        <img
-          className="profile-avatar"
-          src={supabase.storage
-            .from('avatars')
-            .getPublicUrl(publicProfile.avatar_path).data.publicUrl}
-          alt="Seller avatar"
-        />
+      {publicProfile?.whatsapp && (
+        <a
+          className="secondary-button seller-whatsapp"
+          href={`https://wa.me/${publicProfile.whatsapp.replace('+', '')}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icon name="message" size={16} />
+          WhatsApp seller
+        </a>
       )}
 
       {shop?.media_paths?.[0] && (
@@ -205,25 +257,11 @@ export default function SellerProfile({
         />
       )}
 
-      <h1>
-        {shop?.name ||
-          business?.name ||
-          publicProfile?.shop_name ||
-          seller.name ||
-          'Local seller'}
-      </h1>
-
-      {verifiedBusiness && (
-        <p className="verification-chip verified">
-          <Icon name="shield" size={16} />
-          <span>Verified business</span>
-        </p>
-      )}
-
-      {shop && (
+      {shop && (shop.description || shop.hours || shop.policies) && (
         <section className="shop-about">
-          <p className="preserve-lines">{shop.description}</p>
-          <p>{shop.location}</p>
+          {shop.description && (
+            <p className="preserve-lines">{shop.description}</p>
+          )}
 
           {shop.hours && (
             <p className="preserve-lines">
@@ -243,31 +281,10 @@ export default function SellerProfile({
         </section>
       )}
 
-      {business && !shop && (
+      {business && !shop && business.description && (
         <section className="shop-about">
           <p className="preserve-lines">{business.description}</p>
-          {business.location && <p>{business.location}</p>}
         </section>
-      )}
-
-      {publicProfile && (
-        <div className="public-contacts">
-          <p>@{publicProfile.username}</p>
-
-          {publicProfile.whatsapp && (
-            <p>
-              <a
-                href={`https://wa.me/${publicProfile.whatsapp.replace('+', '')}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                WhatsApp seller
-              </a>
-            </p>
-          )}
-
-          {publicProfile.location && <p>{publicProfile.location}</p>}
-        </div>
       )}
 
       {error && (
@@ -279,58 +296,62 @@ export default function SellerProfile({
         </p>
       )}
 
-      <div className="listing-filters">
-        <label>
-          Search this seller
-          <input
-            value={search}
-            onChange={event => {
-              setSearch(event.target.value);
-              setLimit(12);
-              setSoldLimit(8);
-            }}
-          />
-        </label>
+      {allItems.length > 0 && (
+        <div className="seller-tools">
+          <label className="seller-search">
+            <span className="sr-only">Search this seller</span>
+            <Icon name="search" size={16} />
+            <input
+              placeholder="Search this seller"
+              value={search}
+              onChange={event => {
+                setSearch(event.target.value);
+                setLimit(12);
+                setSoldLimit(8);
+              }}
+            />
+          </label>
 
-        <label>
-          Category
-          <select
-            value={category}
-            onChange={event => {
-              setCategory(event.target.value);
-              setLimit(12);
-              setSoldLimit(8);
-            }}
-          >
-            <option>All Items</option>
-            {[...new Set(allItems.map(row => shoppingCategoryLabel(row.category)).filter(Boolean))]
-              .sort()
-              .map(value => (
-                <option key={value}>{value}</option>
-              ))}
-          </select>
-        </label>
+          {sellerCategories.length > 1 && (
+            <label className="seller-select">
+              <span className="sr-only">Category</span>
+              <select
+                value={category}
+                onChange={event => {
+                  setCategory(event.target.value);
+                  setLimit(12);
+                  setSoldLimit(8);
+                }}
+              >
+                <option>All Items</option>
+                {sellerCategories.map(value => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+          )}
 
-        <label>
-          Sort available products
-          <select value={sort} onChange={event => setSort(event.target.value)}>
-            <option value="recommended">Recommended</option>
-            <option value="low">Lowest price</option>
-            <option value="high">Highest price</option>
-            <option value="new">Newest</option>
-          </select>
-        </label>
-      </div>
+          <label className="seller-select">
+            <span className="sr-only">Sort available products</span>
+            <select value={sort} onChange={event => setSort(event.target.value)}>
+              <option value="recommended">Recommended</option>
+              <option value="low">Lowest price</option>
+              <option value="high">Highest price</option>
+              <option value="new">Newest</option>
+            </select>
+          </label>
+        </div>
+      )}
 
       <section className="seller-available-products">
         <h2>Available Products</h2>
 
         {loading ? (          <p role="status">Loading seller listings...</p>
         ) : !error && catalogue.length === 0 ? (
-          <p>No available products currently.</p>
+          <p className="seller-empty">No products for sale right now.</p>
         ) : (
           <>
-            <p>{catalogue.length} available products</p>
+            <p className="seller-count">{catalogue.length} available products</p>
 
             <div className="product-grid">
               {catalogue.slice(0, limit).map(item => (
@@ -364,7 +385,8 @@ export default function SellerProfile({
         )}
       </section>
 
-      <section className="seller-sold-history">
+      {showSoldHistory && (
+        <section className="seller-sold-history">
         <span className="eyebrow">SELLER'S SALES RECORD</span>
         <h2>Previously Sold</h2>
 
@@ -419,7 +441,8 @@ export default function SellerProfile({
             )}
           </>
         )}
-      </section>
+        </section>
+      )}
 
       {community.length > 0 && onCommunity && (
         <section className="provider-portfolio">

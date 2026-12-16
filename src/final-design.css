@@ -3171,3 +3171,32 @@ main:has(.messages-page) {
   background: rgba(255, 255, 255, 0.12);
   color: var(--gold);
 }
+
+/* ---- Seller profile header, tools and empty state ---- */
+.seller-head { display: flex; align-items: center; gap: 14px; margin: 14px 0 4px; }
+.seller-avatar { flex: 0 0 auto; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: linear-gradient(140deg, #14223c, #0d1729); color: var(--gold); font-size: 20px; font-weight: 800; letter-spacing: 0.04em; }
+.seller-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.seller-head-info { min-width: 0; }
+.seller-head-info h1 { margin: 2px 0 6px; font-size: clamp(24px, 2.6vw, 32px); }
+.seller-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--secondary); font-size: 12.5px; font-weight: 600; }
+.seller-meta .verification-chip { margin: 0; }
+.seller-place { display: inline-flex; align-items: center; gap: 4px; }
+.seller-whatsapp { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; margin: 12px 0 0; }
+.seller-page .seller-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0 6px; }
+.seller-page .seller-tools label { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; font-size: inherit; text-transform: none; color: var(--muted); }
+.seller-page .seller-search { flex: 1 1 180px; min-width: 0; min-height: 42px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); }
+.seller-page .seller-search input { flex: 1; min-width: 0; height: 40px; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--text); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; box-shadow: none; }
+.seller-page .seller-search input:focus { outline: none; }
+.seller-page .seller-search:focus-within { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(16, 28, 50, 0.1); }
+.seller-page .seller-select { display: flex; min-width: 0; }
+.seller-page .seller-select select { height: 42px; min-height: 42px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.seller-count { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.seller-empty { padding: 22px; border: 1px dashed var(--border); border-radius: var(--r-md); background: var(--surface-subtle); color: var(--muted); text-align: center; }
+.seller-page .seller-available-products h2 { margin: 14px 0 6px; }
+.seller-page .seller-product-cell > .text-button { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--navy); font-size: 12px; font-weight: 600; text-align: center; }
+.seller-page .seller-product-cell > .text-button:hover { background: var(--surface-subtle); }
+@media (max-width: 600px) {
+  .seller-head { align-items: flex-start; }
+  .seller-avatar { width: 52px; height: 52px; font-size: 17px; }
+  .seller-search { flex-basis: 100%; }
+}
