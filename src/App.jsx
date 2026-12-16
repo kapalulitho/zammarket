@@ -963,7 +963,6 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
                   >
                     <span className="category-icon"><Icon name={["grid","phone","laptop","shirt","shoe","car","box"][index]} size={25}/></span>
                     <span className="category-label">{item}</span>
-                    {count > 0 && <span className="category-count">{count}</span>}
                   </button>
                   );
                 })}
@@ -975,7 +974,6 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
                 <div>
                   {(page!=='Explore'||search.trim()||category!=='All Items')&&<span className="eyebrow">{page==='Saved'?'KEPT FOR ANOTHER LOOK':search.trim()?'SEARCH RESULTS':'FRESH FROM THE NEIGHBOURHOOD'}</span>}
                   {(page!=='Explore'||search.trim()||category!=='All Items')&&<ListingsHeading>{page==='Saved'?'Your saved finds.':search.trim() ? `Finds for “${search}”` : category === "All Items" ? page==='Home'?'Featured products':'Discover your next favourite.' : category}</ListingsHeading>}
-                  <p className="muted">{filteredProducts.length} {filteredProducts.length===1?'listing':'listings'}</p>
                 </div>
                 <select
                   className="sort-select"

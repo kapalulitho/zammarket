@@ -2978,25 +2978,6 @@ main:has(.messages-page) {
   background: var(--surface-subtle);
 }
 
-/* A count keeps the chip honest: a category with nothing in it says nothing. */
-.category-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--surface-subtle);
-  color: var(--secondary);
-  font-size: 9.5px;
-  font-weight: 700;
-}
-
-.category-chip.active .category-count {
-  background: var(--gold);
-  color: var(--navy);
-}
-
 .home-feed .filter-bar,
 .home-feed .active-filters {
   display: none;
@@ -3138,11 +3119,6 @@ main:has(.messages-page) {
   height: 19px;
 }
 .category-section .category-label { white-space: nowrap; }
-.category-section .category-count {
-  min-width: 20px;
-  height: 20px;
-  font-size: 10px;
-}
 .category-section .category-chip.active {
   border-color: var(--navy);
   background: var(--navy);
@@ -3190,7 +3166,6 @@ main:has(.messages-page) {
 .seller-page .seller-search:focus-within { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(16, 28, 50, 0.1); }
 .seller-page .seller-select { display: flex; min-width: 0; }
 .seller-page .seller-select select { height: 42px; min-height: 42px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
-.seller-count { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .seller-empty { padding: 22px; border: 1px dashed var(--border); border-radius: var(--r-md); background: var(--surface-subtle); color: var(--muted); text-align: center; }
 .seller-page .seller-available-products h2 { margin: 14px 0 6px; }
 .seller-page .seller-product-cell > .text-button { display: block; width: 100%; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--navy); font-size: 12px; font-weight: 600; text-align: center; }

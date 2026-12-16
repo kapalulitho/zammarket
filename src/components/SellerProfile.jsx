@@ -351,7 +351,6 @@ export default function SellerProfile({
           <p className="seller-empty">No products for sale right now.</p>
         ) : (
           <>
-            <p className="seller-count">{catalogue.length} available {catalogue.length === 1 ? 'product' : 'products'}</p>
 
             <div className="product-grid">
               {catalogue.slice(0, limit).map(item => (
