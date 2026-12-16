@@ -3093,7 +3093,7 @@ main:has(.messages-page) {
    narrow screens, and there is no empty slab when a category has no listings
    yet. */
 .category-section {
-  margin-top: 20px;
+  margin: 20px 0 14px;
   padding: 0;
   background: transparent;
   border-radius: 0;
