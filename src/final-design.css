@@ -3245,3 +3245,40 @@ html[data-staging] .setup-notice .text-button { font-size: 12.5px; font-weight: 
   .module-tabs { max-width: 100%; }
   .empty-state { padding: 36px 18px; }
 }
+
+/* ---- Mobile-first refinements ---- */
+@media (max-width: 600px) {
+  main { width: 100%; padding-left: 16px; padding-right: 16px; }
+  input:not([type='checkbox']):not([type='radio']), select, textarea { font-size: 16px !important; }
+  .search-section-select { font-size: 16px !important; }
+  .primary-button, .secondary-button, .gold-button, .sell-button, .hero-button { min-height: 46px; }
+  .text-button { min-height: 36px; display: inline-flex; align-items: center; }
+  .filter-panel > summary, .filter-bar > summary { min-height: 48px; }
+  .module-tabs button { min-height: 40px; padding: 0 16px; }
+  .section-back { width: 44px; height: 44px; }
+  .product-save { width: 38px; height: 38px; top: 8px; right: 8px; }
+  .search-submit { width: 36px; height: 36px; }
+  .footer-link { padding: 8px 0; min-height: 36px; }
+  .listings-heading { flex-wrap: wrap; margin-top: 2px; gap: 8px; align-items: center; }
+  .listings-heading > div:empty { display: none; }
+  .listings-heading .sort-select { width: 100%; max-width: none; min-height: 44px; }
+  .category-section { margin: 14px 0 10px; }
+  .listings-section { margin-top: 16px; }
+  .product-card .listing-title { font-size: 13px; }
+  .product-price { font-size: 14px; }
+  .product-location { font-size: 10.5px; }
+  .module-market > .section-heading { margin: 0 0 12px; }
+  .module-market > .section-heading .primary-button { width: 100%; min-height: 48px; }
+  .module-market .listing-filters { grid-template-columns: 1fr; }
+  .related-business-services { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .related-business-services button, .related-business-services a { min-height: 44px; padding: 8px 12px; white-space: normal; text-align: center; line-height: 1.3; }
+  .form-page { padding: 20px 16px; border-radius: 18px; }
+  .form-page input, .form-page select, .form-page textarea { min-height: 46px; }
+  .auth-page .primary-button { width: 100%; min-height: 48px; }
+  .form-page h1 { font-size: 24px; }
+  .stay-unavailable { padding: 18px; }
+  .message-bubble { font-size: 14px; }
+  .composer-field textarea { font-size: 16px !important; }
+  .comparison-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .bottom-nav .nav-item { min-height: 48px; justify-content: center; }
+}
