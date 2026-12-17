@@ -1064,42 +1064,72 @@ REVOKE ALL ON public.public_accommodation_listings, public.public_accommodation_
 GRANT SELECT ON public.public_accommodation_listings, public.public_accommodation_units
 TO anon, authenticated;
 
-REVOKE ALL ON FUNCTION public.accommodation_owner_visible(uuid) FROM public, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.accommodation_owner_visible(uuid) TO anon, authenticated;
+-- Apply function privileges through a checked block. It first verifies every
+-- function exists (so a copy/paste truncation is reported clearly), then uses
+-- dynamic SQL to revoke and grant without repeating fragile signatures.
+DO $$
+DECLARE
+  fn text;
+  helper_fns text[] := ARRAY[
+    'public.slugify_text(text)',
+    'public.safe_https_url(text)',
+    'public.clean_text_array(jsonb, integer, integer)',
+    'public.clean_url_array(jsonb, integer)',
+    'public.unique_accommodation_slug(text, uuid)'
+  ];
+  public_fns text[] := ARRAY[
+    'public.accommodation_owner_visible(uuid)',
+    'public.save_accommodation_listing(jsonb)',
+    'public.publish_accommodation_listing(uuid, boolean)',
+    'public.delete_accommodation_listing(uuid)',
+    'public.save_accommodation_unit(jsonb)',
+    'public.delete_accommodation_unit(uuid)',
+    'public.save_accommodation_booking(jsonb)',
+    'public.set_accommodation_booking_status(uuid, text)',
+    'public.save_accommodation_task(jsonb)',
+    'public.delete_accommodation_task(uuid)',
+    'public.save_accommodation_staff(jsonb)',
+    'public.remove_accommodation_staff(uuid, uuid)',
+    'public.start_stay_conversation(uuid)'
+  ];
+  write_fns text[] := ARRAY[
+    'public.save_accommodation_listing(jsonb)',
+    'public.publish_accommodation_listing(uuid, boolean)',
+    'public.delete_accommodation_listing(uuid)',
+    'public.save_accommodation_unit(jsonb)',
+    'public.delete_accommodation_unit(uuid)',
+    'public.save_accommodation_booking(jsonb)',
+    'public.set_accommodation_booking_status(uuid, text)',
+    'public.save_accommodation_task(jsonb)',
+    'public.delete_accommodation_task(uuid)',
+    'public.save_accommodation_staff(jsonb)',
+    'public.remove_accommodation_staff(uuid, uuid)',
+    'public.start_stay_conversation(uuid)'
+  ];
+BEGIN
+  FOREACH fn IN ARRAY helper_fns || public_fns LOOP
+    IF to_regprocedure(fn) IS NULL THEN
+      RAISE EXCEPTION 'Required accommodation function is missing after creation: %', fn;
+    END IF;
+  END LOOP;
 
--- Internal validation helpers are used by the SECURITY DEFINER write functions
--- and need no direct browser execution.
-REVOKE ALL ON FUNCTION public.slugify_text(text) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.safe_https_url(text) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.clean_text_array(jsonb, integer, integer) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.clean_url_array(jsonb, integer) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.unique_accommodation_slug(text, uuid) FROM public, anon, authenticated;
+  -- Internal validation helpers are used by SECURITY DEFINER functions only.
+  FOREACH fn IN ARRAY helper_fns LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM public, anon, authenticated', fn);
+  END LOOP;
 
-REVOKE ALL ON FUNCTION public.save_accommodation_listing(jsonb) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.publish_accommodation_listing(uuid, boolean) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.delete_accommodation_listing(uuid) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.save_accommodation_unit(jsonb) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.delete_accommodation_unit(uuid) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.save_accommodation_booking(jsonb) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.set_accommodation_booking_status(uuid, text) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.save_accommodation_task(jsonb) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.delete_accommodation_task(uuid) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.save_accommodation_staff(jsonb) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.remove_accommodation_staff(uuid, uuid) FROM public, anon, authenticated;
-REVOKE ALL ON FUNCTION public.start_stay_conversation(uuid) FROM public, anon, authenticated;
+  -- Sensitive functions: no public/anon execution.
+  FOREACH fn IN ARRAY public_fns LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM public, anon, authenticated', fn);
+  END LOOP;
 
-GRANT EXECUTE ON FUNCTION public.save_accommodation_listing(jsonb) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.publish_accommodation_listing(uuid, boolean) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.delete_accommodation_listing(uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.save_accommodation_unit(jsonb) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.delete_accommodation_unit(uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.save_accommodation_booking(jsonb) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.set_accommodation_booking_status(uuid, text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.save_accommodation_task(jsonb) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.delete_accommodation_task(uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.save_accommodation_staff(jsonb) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.remove_accommodation_staff(uuid, uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.start_stay_conversation(uuid) TO authenticated;
+  -- The public view predicate is readable by visitors; write paths need login.
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.accommodation_owner_visible(uuid) TO anon, authenticated';
+  FOREACH fn IN ARRAY write_fns LOOP
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', fn);
+  END LOOP;
+END;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- 7. Capability probe used by the app (version 2 kept for compatibility)
