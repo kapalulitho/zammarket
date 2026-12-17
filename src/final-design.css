@@ -3175,3 +3175,73 @@ main:has(.messages-page) {
   .seller-avatar { width: 52px; height: 52px; font-size: 17px; }
   .seller-search { flex-basis: 100%; }
 }
+
+/* ---- Design polish: shared page rhythm, module toolbars and states ---- */
+main { padding-bottom: 18px; }
+
+.section-header { margin: 18px 0 16px; }
+.section-header-row { gap: 12px; }
+.section-header h1 { font-size: clamp(25px, 2.7vw, 31px); font-weight: 750; letter-spacing: -0.03em; color: var(--ink); }
+.section-back { width: 42px; height: 42px; border-radius: 12px; background: var(--surface); transition: background var(--speed) var(--ease), border-color var(--speed) var(--ease); }
+.section-back:hover { background: var(--surface-subtle); border-color: var(--border-strong); }
+
+.platform-page { margin: 16px 0 64px; }
+.platform-page > h1,
+.platform-page > h2 { letter-spacing: -0.03em; }
+
+/* Module pages share one header: the SectionHeader title, with the post action
+   on its own compact row so the page never repeats its own name. */
+.module-market > .section-heading { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin: -6px 0 14px; }
+.module-market > .section-heading > div:first-child { display: none; }
+.module-market > .section-heading .primary-button { min-height: 42px; padding: 0 18px; font-size: 13px; border-radius: 12px; }
+.module-market > .section-heading:has(> div:first-child:only-child) { display: none; }
+
+/* One compact segmented control instead of tabs stretched across the page. */
+.module-tabs { display: flex; flex-wrap: nowrap; width: fit-content; max-width: 100%; margin: 0 0 16px; padding: 4px; gap: 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-subtle); overflow-x: auto; scrollbar-width: none; }
+.module-tabs::-webkit-scrollbar { display: none; }
+.module-tabs button { flex: 0 0 auto; min-height: 36px; padding: 0 16px; border-radius: 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.module-tabs button[aria-pressed='true'] { background: var(--navy); color: #ffffff; box-shadow: 0 2px 8px rgba(16, 28, 50, 0.16); }
+:root[data-theme='dark'] .module-tabs button[aria-pressed='true'] { box-shadow: none; }
+
+/* Filters read as one clean control, the same family as the shop filter bar. */
+.filter-panel { margin: 0 0 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.filter-panel > summary { min-height: 46px; padding: 0 16px; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink); list-style: none; }
+.filter-panel > summary:hover { background: var(--surface-subtle); }
+.filter-panel[open] > summary { border-bottom: 1px solid var(--border); background: var(--surface-subtle); }
+.filter-panel .listing-filters { padding: 14px; gap: 12px; }
+.filter-panel .listing-filters label { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--secondary); }
+.filter-panel .listing-filters input,
+.filter-panel .listing-filters select { min-height: 42px; border-radius: 10px; font-size: 13px; }
+
+/* Quiet, tidy empty states. */
+.empty-state { display: grid; justify-items: center; gap: 4px; padding: 46px 24px; border: 1px dashed var(--border-strong); border-radius: 18px; background: linear-gradient(180deg, var(--surface), var(--surface-subtle)); }
+.empty-state h2 { margin: 4px 0 0; font-size: 19px; letter-spacing: -0.02em; color: var(--ink); }
+
+/* Backend notices (staging only) read as one calm inline banner. */
+html[data-staging] .setup-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--border); border-left: 3px solid var(--gold); border-radius: 12px; background: var(--gold-wash, var(--surface-subtle)); font-size: 12.5px; }
+html[data-staging] .setup-notice strong { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+html[data-staging] .setup-notice p { flex: 1 1 240px; margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--secondary); }
+html[data-staging] .setup-notice .text-button { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+
+/* Related links and module actions line up as a compact toolbar. */
+.related-business-services { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.related-business-services button,
+.related-business-services a { min-height: 38px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 600; }
+.related-business-services button:hover,
+.related-business-services a:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
+.module-market .listing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 14px; color: var(--secondary); font-size: 12.5px; font-weight: 600; }
+
+/* Card copy stays readable on every grid. */
+.product-card .listing-title { font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
+
+/* Unavailable verticals explain themselves in the same calm card language. */
+.stay-unavailable { display: grid; gap: 6px; margin: 0 0 16px; padding: 22px 24px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(180deg, var(--surface), var(--surface-subtle)); }
+.stay-unavailable strong { margin: 0; font-size: 16px; letter-spacing: -0.01em; color: var(--ink); }
+.stay-unavailable p { font-size: 13px; line-height: 1.6; color: var(--secondary); }
+
+@media (max-width: 600px) {
+  .section-header { margin: 14px 0 12px; }
+  .section-back { width: 40px; height: 40px; }
+  .module-tabs { max-width: 100%; }
+  .empty-state { padding: 36px 18px; }
+}
