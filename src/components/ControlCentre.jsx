@@ -2,7 +2,6 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {supabase,backendMode} from '../supabase';
 import '../control-centre.css';
 import {
-  CONTROL_ENVIRONMENT,
   controlAccess,
   controlErrorMessage,
   phaseLabel,
@@ -38,12 +37,12 @@ function ControlBrand() {
   );
 }
 
-function Gate({ title, children, onExit }) {
+function Gate({ title, children, onExit, environment = 'Production' }) {
   return (
     <div className="control-shell control-gate">
       <header className="control-gate-header">
         <ControlBrand />
-        <span className="control-env">{CONTROL_ENVIRONMENT.toUpperCase()} ONLY</span>
+        <span className="control-env">{environment === 'Staging' ? 'STAGING ONLY' : 'PRODUCTION'}</span>
       </header>
       <main className="control-gate-main">
         <span className="eyebrow">PRIVATE ADMINISTRATION</span>
@@ -212,6 +211,7 @@ export default function ControlCentre({ user, onExit, onSignIn }) {
   const [mfaNotice, setMfaNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const requestRef = useRef(0);
+  const environment = backendMode === 'staging' ? 'Staging' : 'Production';
   const flags = useShellFlags(access.phase === 'authorized');
 
   // Keep the private surface out of search indexes as defence in depth. The
@@ -243,7 +243,7 @@ export default function ControlCentre({ user, onExit, onSignIn }) {
   }, []);
 
   useEffect(() => {
-    if (backendMode !== 'staging' || !user) return undefined;
+    if (!user) return undefined;
     // Async server read: the only synchronous work is starting the request.
     // oxlint-disable-next-line react/set-state-in-effect
     loadAccess();
@@ -329,17 +329,9 @@ export default function ControlCentre({ user, onExit, onSignIn }) {
     }
   }
 
-  if (backendMode !== 'staging') {
-    return (
-      <Gate title="Control Centre is not enabled here." onExit={onExit}>
-        <p>Administrative access is disabled on this connection. The Control Centre is staging-only at this stage of the programme.</p>
-      </Gate>
-    );
-  }
-
   if (!user || access.phase === 'signed_out') {
     return (
-      <Gate title="Sign in to continue." onExit={onExit}>
+      <Gate environment={environment} title="Sign in to continue." onExit={onExit}>
         <p>The designated owner account is required. Sign in, then return to <code>/control</code>.</p>
         {onSignIn && <button type="button" className="control-primary" onClick={onSignIn}>Go to sign in</button>}
       </Gate>
@@ -348,7 +340,7 @@ export default function ControlCentre({ user, onExit, onSignIn }) {
 
   if (access.phase === 'loading') {
     return (
-      <Gate title="Checking access…">
+      <Gate environment={environment} title="Checking access…">
         <p className="control-status" role="status"><span className="control-spinner" /> Asking the server whether this account may enter…</p>
       </Gate>
     );
@@ -356,7 +348,7 @@ export default function ControlCentre({ user, onExit, onSignIn }) {
 
   if (access.phase === 'error') {
     return (
-      <Gate title="The Control Centre could not be opened." onExit={onExit}>
+      <Gate environment={environment} title="The Control Centre could not be opened." onExit={onExit}>
         <p role="alert" className="control-error">{access.message}</p>
         <div className="control-actions">
           <button type="button" className="control-primary" onClick={refresh}>Try again</button>
@@ -367,7 +359,7 @@ export default function ControlCentre({ user, onExit, onSignIn }) {
 
   if (access.phase === 'mfa_required') {
     return (
-      <Gate title="Verify it’s you." onExit={onExit}>
+      <Gate environment={environment} title="Verify it’s you." onExit={onExit}>
         <p className="control-muted">
           Signed in as <strong>{access.roleLabel}</strong>. Administrative access requires a verified authenticator at assurance level 2.
         </p>
@@ -389,7 +381,7 @@ export default function ControlCentre({ user, onExit, onSignIn }) {
 
   if (access.phase !== 'authorized') {
     return (
-      <Gate title="Control Centre is not available for this account." onExit={onExit}>
+      <Gate environment={environment} title="Control Centre is not available for this account." onExit={onExit}>
         <p>Only the designated owner account can open the Control Centre. Staff roles are retained for future use but do not grant entry.</p>
       </Gate>
     );
@@ -403,7 +395,7 @@ export default function ControlCentre({ user, onExit, onSignIn }) {
     <div className="control-shell">
       <aside className="control-sidebar">
         <ControlBrand />
-        <span className="control-env">{CONTROL_ENVIRONMENT.toUpperCase()} ONLY</span>
+        <span className="control-env">{environment === 'Staging' ? 'STAGING ONLY' : 'PRODUCTION'}</span>
         <nav className="control-nav" aria-label="Control Centre sections">
           {groups.map(group => (
             <div className="control-nav-group" key={group.group}>
@@ -434,7 +426,7 @@ export default function ControlCentre({ user, onExit, onSignIn }) {
         <header className="control-topbar">
           <span className="control-crumb">Control Centre / {active?.label ?? 'Overview'}</span>
           <div className="control-topbar-actions">
-            <span className="control-env control-env-inline">{CONTROL_ENVIRONMENT.toUpperCase()}</span>
+            <span className="control-env control-env-inline">{environment.toUpperCase()}</span>
             <button type="button" className="control-link" onClick={() => setSection('overview')}>Overview</button>
             <button type="button" className="control-link" onClick={refresh}>Refresh access</button>
             <button type="button" className="control-link" onClick={onExit}>Exit to ZamNexus</button>

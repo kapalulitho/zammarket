@@ -131,7 +131,7 @@ export function CategoriesSection({capabilities}) {
 
   return (
     <div>
-      <SectionHeader title="Categories" description="Staging taxonomy. Publishing to the public app is a later, explicit step; the public catalogue keeps its static fallback.">
+      <SectionHeader title="Categories" description="Manage the administration taxonomy. Public catalogue categories remain controlled separately.">
         {canWrite && <button type="button" className="cc-primary" onClick={() => { action.clear(); setDialog({mode: 'new'}); }}>New category</button>}
       </SectionHeader>
       {action.notice && <Notice tone="ok" onDismiss={action.clear}>{action.notice}</Notice>}

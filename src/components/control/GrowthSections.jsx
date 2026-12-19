@@ -115,7 +115,7 @@ export function FinanceSection({capabilities, financeEnabled}) {
 
   return (
     <div>
-      <SectionHeader title="Finance ledger" description="Staging ledger only. No card data, no provider calls, no live charging. Amounts above the low-risk limit require the owner.">
+      <SectionHeader title="Finance ledger" description="Internal ledger records only. No card data, no provider calls and no live charging. Amounts above the low-risk limit require the owner.">
         {canManage && <button type="button" className="cc-primary" onClick={() => { action.clear(); setValidation(''); setDialog({mode: 'finance.credit'}); }}>Record credit</button>}
         {canManage && <button type="button" className="cc-secondary" onClick={() => { action.clear(); setValidation(''); setDialog({mode: 'finance.refund'}); }}>Record refund</button>}
       </SectionHeader>

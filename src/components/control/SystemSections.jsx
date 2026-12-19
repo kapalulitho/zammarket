@@ -58,7 +58,7 @@ export function SettingsSection({capabilities, sessionRole}) {
 
   return (
     <div>
-      <SectionHeader title="Platform settings" description="Versioned staging switches. Dangerous switches are owner-only and every change is audited." />
+      <SectionHeader title="Platform settings" description="Versioned platform switches. Sensitive switches are owner-only and every change is audited." />
       {action.notice && <Notice tone="ok" onDismiss={action.clear}>{action.notice}</Notice>}
       {action.error && <Notice tone="danger" onDismiss={action.clear}>{action.error}</Notice>}
 

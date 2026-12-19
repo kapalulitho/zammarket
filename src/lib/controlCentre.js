@@ -4,7 +4,7 @@
 
 export const CONTROL_CENTRE_PATH = '/control';
 export const CONTROL_CENTRE_PAGE = 'Control Centre';
-export const CONTROL_ENVIRONMENT = 'staging';
+export const CONTROL_ENVIRONMENT = 'production';
 
 // The Control Centre authorises through admin_session() on the server, so it does
 // not require a public marketplace profile. Only verified accounts skip the gate;
@@ -191,7 +191,7 @@ export function controlErrorMessage(error) {
   const code = String(error?.code ?? '').toUpperCase();
   const message = String(error?.message ?? '');
   if (code === 'PGRST202' || code === '42883' || /admin_session/i.test(message)) {
-    return 'The Phase 1 backend is not installed on this staging project yet. An operator must run the staging SQL.';
+    return 'The Control Centre service is not installed on this connection yet. An administrator must finish setup.';
   }
   if (code === '42501' || /permission|denied|not authorized/i.test(message)) {
     return 'The server did not authorise this Control Centre access.';

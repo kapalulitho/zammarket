@@ -147,7 +147,7 @@ export default function SupportSection({capabilities, supportEnabled}) {
             : dialog?.mode === 'assign' ? 'Assign ticket' : 'Record case excerpt'}
         description={dialog?.mode === 'excerpt'
           ? 'The conversation must belong to the ticket requester. Only the 20 most recent messages are recorded.'
-          : 'Staging records messages; no email or push delivery is performed by this build.'}
+          : 'Messages are recorded here; email or push delivery is not sent automatically.'}
         fields={fields}
         submitLabel={dialog?.mode === 'excerpt' ? 'Read and record excerpt' : 'Save'}
         busy={action.busy}

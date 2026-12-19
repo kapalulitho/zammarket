@@ -48,7 +48,7 @@ export function friendlyAdminError(error) {
   const message = String(error?.message ?? '');
 
   if (code === 'PGRST202' || code === '42883' || /admin_query|admin_command|admin_session/i.test(message)) {
-    return 'The staging operations backend is not installed yet. An operator must run migrations 048–050.';
+    return 'The Control Centre service is not installed on this connection yet. An administrator must finish setup.';
   }
   if (code === 'PGRST301' || /jwt|token is expired/i.test(message)) {
     return 'Your session is no longer valid. Sign in again and retry.';

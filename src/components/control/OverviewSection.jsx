@@ -15,7 +15,7 @@ const CARDS = [
 export default function OverviewSection({onNavigate, capabilities}) {
   const section = useAdminSection('overview');
 
-  if (section.phase === 'loading' && section.rows.length === 0) return <Loading label="Reading the staging overview…" />;
+  if (section.phase === 'loading' && section.rows.length === 0) return <Loading label="Reading the overview…" />;
   if (section.phase === 'error') return <ErrorState message={section.error} onRetry={section.reload} />;
 
   const data = section.rows[0] ?? {};
@@ -45,20 +45,19 @@ export default function OverviewSection({onNavigate, capabilities}) {
 
       <Notice tone="info">
         <strong>Not yet available:</strong>{' '}
-        {UNAVAILABLE_FEATURES.map(feature => feature.label).join(', ')}. These sections are hidden until their
-        backend is implemented.
+        {UNAVAILABLE_FEATURES.map(feature => feature.label).join(', ')}. These sections are hidden until they
+        are enabled on this connection.
       </Notice>
 
       {data.enforcement_enabled === false && (
         <Notice tone="info">
-          Public moderation enforcement is <strong>off</strong>. Hiding a listing is recorded but does not remove it
-          from public reads until the owner enables enforcement in Platform settings.
+          Public moderation enforcement is <strong>off</strong>. Hiding a listing is recorded, but public visibility
+          follows the enforcement setting for this connection.
         </Notice>
       )}
       {data.finance_enabled === false && (
         <Notice tone="info">
-          Finance operations are <strong>off</strong>. Ledger reads are available; credits and refunds remain blocked
-          until the owner enables finance in Platform settings.
+          Finance operations are <strong>off</strong> on this connection.
         </Notice>
       )}
 
@@ -84,7 +83,7 @@ export default function OverviewSection({onNavigate, capabilities}) {
       </div>
 
       <div className="cc-columns">
-        <Panel title="Money movement" description="Recorded in the staging ledger. No card data and no live charging.">
+        <Panel title="Money movement" description="No card data and no live charging.">
           <dl className="cc-facts">
             <div><dt>Credits</dt><dd>{formatMinor(data.credits_minor)}</dd></div>
             <div><dt>Refunds</dt><dd>{formatMinor(data.refunds_minor)}</dd></div>
