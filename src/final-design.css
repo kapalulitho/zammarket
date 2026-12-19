@@ -3820,3 +3820,9 @@ html[data-staging] .setup-notice .text-button { font-size: 12.5px; font-weight: 
   .community-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
   .community-card-media { max-height: 200px; }
 }
+
+/* Crawlable product cards use anchors styled like the old buttons. */
+.product-card .product-art,
+.product-card .listing-title { text-decoration: none; }
+.product-card .product-art:focus-visible,
+.product-card .listing-title:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

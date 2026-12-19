@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import StorefrontView from './StorefrontView';
 import { Icon } from './Design';
+import { applySeo, routeMetadata, storefrontMetadata } from '../lib/seo';
 
 export default function PublicStorefront({
   slug, user, onLogin, onNavigate, onOpenProduct, onConversation, savedIds, onToggleSave, savingLike,
@@ -40,6 +41,14 @@ export default function PublicStorefront({
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [slug]);
+
+  useEffect(() => {
+    if (storefront) {
+      applySeo(storefrontMetadata(storefront, slug));
+    } else if (!loading) {
+      applySeo({ ...routeMetadata(window.location.pathname), robots: 'noindex,nofollow' });
+    }
+  }, [storefront, loading, slug]);
 
   function openProduct(product) {
     supabase.rpc('record_storefront_event', {

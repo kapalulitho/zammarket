@@ -1,6 +1,21 @@
 import { Icon, ProductPlaceholder } from './Design';
 import { listingPhotos, listingImageFit } from '../lib/listings';
+import { productLink } from '../lib/productLinks';
 import { useState } from 'react';
+
+function productHref(product) {
+  try {
+    return productLink(product?.id);
+  } catch {
+    return '/home';
+  }
+}
+
+function followListingLink(event, onOpen, product) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  onOpen?.(product);
+}
 
 // Compact listing card: image, two-line name, price and one-line location.
 // The favourite control sits on the photograph, not in the information area,
@@ -17,6 +32,8 @@ export default function ProductCard({
   const [failedPhoto, setFailedPhoto] = useState(null);
   const showPhoto = photo && failedPhoto !== photo;
   const fit = listingImageFit(product);
+  const href = productHref(product);
+  const open = event => followListingLink(event, onOpen, product);
   const fullLocation = product.location
     ? product.location.replace(/,\s*Zambia\s*$/i, '').trim()
     : '';
@@ -31,16 +48,16 @@ export default function ProductCard({
   return (
     <article className="product-card">
       <div className="product-media">
-        <button
-          type="button"
+        <a
           className={`product-art product-photo-button ${fit === 'cover' ? 'is-cover' : 'is-contain'}`}
+          href={href}
           aria-label={`View ${product.title || 'product'}`}
-          onClick={() => onOpen(product)}
+          onClick={open}
         >
           {showPhoto ? (
             <img
               src={photo}
-              alt=""
+              alt={product.title || ''}
               loading="lazy"
               decoding="async"
               onError={() => setFailedPhoto(photo)}
@@ -48,7 +65,7 @@ export default function ProductCard({
           ) : (
             <ProductPlaceholder category={product.category} />
           )}
-        </button>
+        </a>
         {onToggleSave && (
           <button
             type="button"
@@ -65,9 +82,9 @@ export default function ProductCard({
       </div>
       <div className="product-info">
         <h3>
-          <button type="button" className="listing-title" title={product.title} onClick={() => onOpen(product)}>
+          <a className="listing-title" href={href} title={product.title} onClick={open}>
             {product.title || 'Untitled listing'}
-          </button>
+          </a>
         </h3>
         <div className="product-meta">
           <strong className="product-price">{formatMoney(product.price)}</strong>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { Icon } from './Design';
 import { money } from '../lib/listings';
+import { applySeo, routeMetadata, stayMetadata } from '../lib/seo';
 import {
   accommodationTypeLabel, stayPriceLabel, stayPlace, stayAvailabilityLabel,
   pricePeriodLabel, unitTypeLabel, stayError,
@@ -42,6 +43,14 @@ export default function PublicStay({ slug, user, onLogin, onNavigate, onConversa
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [slug]);
+
+  useEffect(() => {
+    if (stay) {
+      applySeo(stayMetadata(stay, slug));
+    } else if (!loading) {
+      applySeo({ ...routeMetadata(window.location.pathname), robots: 'noindex,nofollow' });
+    }
+  }, [stay, loading, slug]);
 
   async function messageHost() {
     if (!stay) return;

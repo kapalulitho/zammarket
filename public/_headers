@@ -1,0 +1,58 @@
+/control
+  X-Robots-Tag: noindex, nofollow
+/control/*
+  X-Robots-Tag: noindex, nofollow
+/admin
+  X-Robots-Tag: noindex, nofollow
+/admin-review
+  X-Robots-Tag: noindex, nofollow
+/signin
+  X-Robots-Tag: noindex, nofollow
+/create-account
+  X-Robots-Tag: noindex, nofollow
+/account
+  X-Robots-Tag: noindex, nofollow
+/profile
+  X-Robots-Tag: noindex, nofollow
+/workspace
+  X-Robots-Tag: noindex, nofollow
+/messages
+  X-Robots-Tag: noindex, nofollow
+/notifications
+  X-Robots-Tag: noindex, nofollow
+/enquiries
+  X-Robots-Tag: noindex, nofollow
+/cart
+  X-Robots-Tag: noindex, nofollow
+/orders
+  X-Robots-Tag: noindex, nofollow
+/order-centre
+  X-Robots-Tag: noindex, nofollow
+/saved
+  X-Robots-Tag: noindex, nofollow
+/compare
+  X-Robots-Tag: noindex, nofollow
+/my-listings
+  X-Robots-Tag: noindex, nofollow
+/my-activity
+  X-Robots-Tag: noindex, nofollow
+/history
+  X-Robots-Tag: noindex, nofollow
+/post
+  X-Robots-Tag: noindex, nofollow
+/inventory
+  X-Robots-Tag: noindex, nofollow
+/promotions
+  X-Robots-Tag: noindex, nofollow
+/business
+  X-Robots-Tag: noindex, nofollow
+/storefront
+  X-Robots-Tag: noindex, nofollow
+/seller
+  X-Robots-Tag: noindex, nofollow
+/digital-library
+  X-Robots-Tag: noindex, nofollow
+/*-operations
+  X-Robots-Tag: noindex, nofollow
+/*-operations/*
+  X-Robots-Tag: noindex, nofollow

@@ -35,6 +35,7 @@ import { Brand, Icon, EmptyArt, ListingSkeletons } from "./components/Design";
 import { supabase, backendMode } from "./supabase";
 import AuthBoundary from "./components/AuthBoundary";
 import {navigate, pageFromPath, pagePaths, publicPath, detailFromPath} from "./lib/routes";
+import {applyRouteSeo, applySeo, productMetadata, routeMetadata} from "./lib/seo";
 import {stayPath} from './lib/accommodation';
 import {storefrontPath} from './lib/storefronts';
 import {pendingAction, clearIntent} from './lib/authIntent';
@@ -229,6 +230,17 @@ function Marketplace({user,profile,onProfileSaved,onLogout,logoutBusy,onLogin=()
   const unreadMessages=useUnreadMessages(user,featuresReady);
   const unreadCount=unreadMessages.count;
   useEffect(()=>{if(!linkedProductId)return;let active=true;if(linkedProductId==='invalid'){Promise.resolve().then(()=>{if(active)setProductLinkError('This product link is invalid.');});return()=>{active=false;};}supabase.from(featuresReady?'marketplace_listings':'listings').select('*').eq('id',linkedProductId).maybeSingle().then(({data,error})=>{if(!active)return;if(error||!data||data.deleted_at||listingDomain(data)!=='shopping'){setProductLinkError('This product is unavailable or you do not have access.');setSelectedProduct(null);}else{setProductLinkError('');setSelectedProduct(data);}}).catch(()=>{if(active)setProductLinkError('The product link could not be loaded. Please retry.');});return()=>{active=false;};},[linkedProductId,featuresReady]);
+  // Give a product detail page its own title, description, canonical URL and
+  // Product structured data once the listing has loaded. Unavailable product
+  // links are marked noindex instead of being promoted as live listings.
+  useEffect(() => {
+    if (selectedProduct) {
+      applySeo(productMetadata(selectedProduct));
+    } else if (linkedProductId && productLinkError) {
+      const base = routeMetadata(window.location.pathname, window.location.search);
+      applySeo({ ...base, robots: 'noindex,nofollow' });
+    }
+  }, [selectedProduct, linkedProductId, productLinkError]);
   const [availabilityMode, setAvailabilityMode] = useState("now");
   const [clockOffset, setClockOffset] = useState(0);
   const [now, setNow] = useState(()=>new Date());
@@ -1114,6 +1126,19 @@ function restoreSeller(){
   try{const value=JSON.parse(sessionStorage.getItem('zammarket_seller'));return value&&typeof value==='object'?value:null;}
   catch{return null;}
 }
+function RouteSeo() {
+  useEffect(() => {
+    const sync = () => applyRouteSeo(window.location.pathname, window.location.search);
+    sync();
+    window.addEventListener('popstate', sync);
+    window.addEventListener('zammarket-product-link', sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('zammarket-product-link', sync);
+    };
+  }, []);
+  return null;
+}
 export default function App() {
-  return <AuthBoundary component={MarketplaceSession}/>;
+  return <><RouteSeo/><AuthBoundary component={MarketplaceSession}/></>;
 }
