@@ -7,7 +7,7 @@ const envSiteUrl =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_SITE_URL) ||
   (typeof process !== 'undefined' && process.env?.VITE_SITE_URL) ||
   '';
-export const SITE_URL = String(envSiteUrl || 'https://zammarket.pages.dev').replace(/\/+$/, '');
+export const SITE_URL = String(envSiteUrl || 'https://zamnexus.pages.dev').replace(/\/+$/, '');
 export const SITE_NAME = 'ZamNexus';
 export const DEFAULT_TITLE = 'ZamNexus — Shop Local, Sell Easy.';
 export const DEFAULT_DESCRIPTION = 'Shop Local, Sell Easy. Discover your next favourite find, buy and sell products, and connect with local sellers across Zambia on ZamNexus.';

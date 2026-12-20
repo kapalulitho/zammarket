@@ -28,4 +28,4 @@ Disallow: /storefront
 Disallow: /seller
 Disallow: /digital-library
 
-Sitemap: https://zammarket.pages.dev/sitemap.xml
+Sitemap: https://zamnexus.pages.dev/sitemap.xml

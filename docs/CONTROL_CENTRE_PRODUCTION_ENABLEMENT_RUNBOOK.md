@@ -255,7 +255,7 @@ remaining staff rows must be disabled or must still be denied entry.
 
 ### 8.2 Runtime
 
-- Guest opens `https://zammarket.pages.dev/control` and is sent to `/signin`.
+- Guest opens `https://zamnexus.pages.dev/control` and is sent to `/signin`.
 - Signed-in non-member opens `/control` and sees "not authorised", not data.
 - A signed-in staff account (administrator, moderator, support, finance) with full
   capabilities set directly in the database must still see "not authorised".

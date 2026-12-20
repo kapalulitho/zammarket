@@ -120,7 +120,7 @@ test('static HTML prerender updates head tags safely', async () => {
   assert.match(html, new RegExp(`<title>${meta.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</title>`));
   assert.match(html, new RegExp(`<link rel="canonical" href="${meta.canonical.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" />`));
   assert.match(html, /<meta name="description" content="[^"]*phones/i);
-  assert.match(html, /<meta property="og:url" content="https:\/\/zammarket\.pages\.dev\/explore" \/>/);
+  assert.match(html, new RegExp(`<meta property="og:url" content="${meta.canonical.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" />`));
   assert.match(html, /<meta property="og:image:alt" content="[^"]*" \/>/);
   assert.match(html, /id="zammarket-structured-data"/);
   assert.match(html, /"@type":"WebSite"/);
